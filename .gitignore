@@ -9,3 +9,5 @@ node_modules
 # Temporary uploads (the folder itself is kept via .gitkeep)
 uploads/*
 !uploads/.gitkeep
+
+.DS_Store

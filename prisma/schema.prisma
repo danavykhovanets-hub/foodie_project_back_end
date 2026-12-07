@@ -1,6 +1,3 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
 generator client {
   provider = "prisma-client"
   output   = "../generated/prisma"
@@ -10,4 +7,130 @@ datasource db {
   provider = "postgresql"
 }
 
-// Models here
+// IDs are strings: seeded records keep their original 24-character ids from the CSV,
+// new records get a generated cuid.
+
+model User {
+  id        String   @id @default(cuid())
+  name      String
+  email     String   @unique
+  password  String
+  avatar    String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  recipes       Recipe[]
+  favorites     Favorite[]
+  testimonials  Testimonial[]
+  refreshTokens RefreshToken[]
+
+  // Users who follow this user
+  followers Follow[] @relation("following")
+  // Users this user follows
+  following Follow[] @relation("follower")
+}
+
+// Stored refresh tokens: logout deletes the user's token ("active session").
+model RefreshToken {
+  id        String   @id @default(cuid())
+  token     String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+model Category {
+  id      String   @id @default(cuid())
+  name    String   @unique
+  recipes Recipe[]
+}
+
+model Area {
+  id      String   @id @default(cuid())
+  name    String   @unique
+  recipes Recipe[]
+}
+
+model Ingredient {
+  id          String  @id @default(cuid())
+  name        String
+  description String?
+  img         String?
+
+  recipes RecipeIngredient[]
+}
+
+model Testimonial {
+  id          String   @id @default(cuid())
+  testimonial String
+  ownerId     String
+  owner       User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+}
+
+model Recipe {
+  id           String   @id @default(cuid())
+  title        String
+  description  String?
+  instructions String
+  thumb        String?
+  preview      String?
+  // Cooking time in minutes
+  time         Int?
+
+  categoryId String
+  category   Category @relation(fields: [categoryId], references: [id])
+  areaId     String?
+  area       Area?    @relation(fields: [areaId], references: [id])
+  ownerId    String
+  owner      User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  ingredients RecipeIngredient[]
+  favoritedBy Favorite[]
+
+  @@index([categoryId])
+  @@index([areaId])
+  @@index([ownerId])
+}
+
+// Many-to-many: which ingredients a recipe uses and how much.
+model RecipeIngredient {
+  recipeId     String
+  recipe       Recipe     @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+  ingredientId String
+  ingredient   Ingredient @relation(fields: [ingredientId], references: [id])
+  measure      String?
+
+  @@id([recipeId, ingredientId])
+  @@index([ingredientId])
+}
+
+// A user's favorite recipes. Popularity = number of favorites.
+model Favorite {
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  recipeId  String
+  recipe    Recipe   @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@id([userId, recipeId])
+  @@index([recipeId])
+}
+
+// followerId follows followingId.
+model Follow {
+  followerId  String
+  follower    User     @relation("follower", fields: [followerId], references: [id], onDelete: Cascade)
+  followingId String
+  following   User     @relation("following", fields: [followingId], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+
+  @@id([followerId, followingId])
+  @@index([followingId])
+}
