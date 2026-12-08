@@ -1,0 +1,66 @@
+import fs from "node:fs";
+import createHttpError from "http-errors";
+import { v2 as cloudinary } from "cloudinary";
+import logger from "../logger.ts";
+
+cloudinary.config({
+  cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
+  api_key: process.env.CLOUDINARY_API_KEY,
+  api_secret: process.env.CLOUDINARY_API_SECRET,
+});
+
+export const removeTempFile = async (filePath?: string) => {
+  if (!filePath) return;
+  await fs.promises.unlink(filePath).catch(() => {
+    // Already removed: nothing to do.
+  });
+};
+
+export type UploadedImage = {
+  // Public URL to show the image: save it as avatar / thumb.
+  url: string;
+  // Cloudinary id of the image: save it as avatarPublicId / thumbPublicId
+  // so the image can be deleted later.
+  publicId: string;
+};
+
+// Uploads a temporary file (saved by multer in uploads/) to Cloudinary,
+// deletes the local copy and returns the image URL and its Cloudinary id.
+//
+//   const { url, publicId } = await uploadToCloudinary(req.file.path, "avatars");
+//   const { url, publicId } = await uploadToCloudinary(req.file.path, "recipes");
+export const uploadToCloudinary = async (
+  filePath: string,
+  folder: string,
+): Promise<UploadedImage> => {
+  try {
+    const result = await cloudinary.uploader.upload(filePath, {
+      folder: `foodies/${folder}`,
+    });
+    logger.info({ folder, publicId: result.public_id }, "Image uploaded to Cloudinary");
+    return { url: result.secure_url, publicId: result.public_id };
+  } catch (error) {
+    // Usually wrong CLOUDINARY_* values in .env or no internet connection.
+    logger.error({ err: error, folder }, "Cloudinary upload failed");
+    throw createHttpError(502, "Image upload to Cloudinary failed");
+  } finally {
+    await removeTempFile(filePath);
+  }
+};
+
+// Deletes an image from Cloudinary by its public id.
+// Use it when a user replaces the avatar or deletes a recipe:
+//
+//   await deleteFromCloudinary(user.avatarPublicId);
+//
+// Does nothing when publicId is empty (e.g. seeded recipes) and never throws:
+// a leftover image in Cloudinary must not break the user's request.
+export const deleteFromCloudinary = async (publicId?: string | null) => {
+  if (!publicId) return;
+  try {
+    await cloudinary.uploader.destroy(publicId);
+    logger.info({ publicId }, "Image deleted from Cloudinary");
+  } catch (error) {
+    logger.warn({ err: error, publicId }, "Could not delete image from Cloudinary");
+  }
+};

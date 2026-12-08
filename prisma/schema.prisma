@@ -11,13 +11,15 @@ datasource db {
 // new records get a generated cuid.
 
 model User {
-  id        String   @id @default(cuid())
-  name      String
-  email     String   @unique
-  password  String
-  avatar    String?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id             String   @id @default(cuid())
+  name           String
+  email          String   @unique
+  password       String
+  avatar         String?
+  // Cloudinary public_id of the avatar: needed to delete the old image when it is replaced
+  avatarPublicId String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
 
   recipes       Recipe[]
   favorites     Favorite[]
@@ -72,14 +74,17 @@ model Testimonial {
 }
 
 model Recipe {
-  id           String   @id @default(cuid())
-  title        String
-  description  String?
-  instructions String
-  thumb        String?
-  preview      String?
+  id            String  @id @default(cuid())
+  title         String
+  description   String?
+  instructions  String
+  thumb         String?
+  // Cloudinary public_id of the uploaded photo: needed to delete it with the recipe.
+  // Seeded recipes have none (their images are not stored in our Cloudinary).
+  thumbPublicId String?
+  preview       String?
   // Cooking time in minutes
-  time         Int?
+  time          Int?
 
   categoryId String
   category   Category @relation(fields: [categoryId], references: [id])
