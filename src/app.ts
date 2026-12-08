@@ -5,11 +5,14 @@ import swaggerUi from "swagger-ui-express";
 import cookieParser from "cookie-parser";
 import helmet from "helmet";
 import cors from "cors";
-import rateLimit from "express-rate-limit";
 import createHttpError from "http-errors";
 
 import { generateOpenApiDocument } from "./openapi.ts";
 import usersRouter from "./routes/usersRouter.ts";
+
+import { limiter } from "./utils/limiters.ts";
+
+import authRouter from "./routes/authRouter.ts";
 
 const app = express();
 
@@ -43,15 +46,8 @@ app.use(
 
 // Global rate limit: max 100 requests per IP per 15 minutes on all routes.
 // A stricter limiter for /auth is added separately in the auth router.
-const globalRateLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  limit: 100,
-  standardHeaders: "draft-8",
-  legacyHeaders: false,
-  message: { error: "Too many requests, please try again later" },
-});
 
-app.use(globalRateLimiter);
+app.use(limiter(100));
 
 // --- Parsers & docs ---
 
@@ -61,6 +57,7 @@ const openApiDocument = generateOpenApiDocument();
 app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(openApiDocument));
 
 // --- Routes go here ---
+app.use("/auth", limiter(10), authRouter);
 
 app.use("/users", usersRouter);
 
