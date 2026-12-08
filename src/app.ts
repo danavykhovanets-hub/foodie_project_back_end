@@ -9,6 +9,7 @@ import rateLimit from "express-rate-limit";
 import createHttpError from "http-errors";
 
 import { generateOpenApiDocument } from "./openapi.ts";
+import usersRouter from "./routes/usersRouter.ts";
 
 const app = express();
 
@@ -60,6 +61,8 @@ const openApiDocument = generateOpenApiDocument();
 app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(openApiDocument));
 
 // --- Routes go here ---
+
+app.use("/users", usersRouter);
 
 // 404 Not Found handler - must be after all routes
 app.use((_req: Request, res: Response) => {
