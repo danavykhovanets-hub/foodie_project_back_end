@@ -51,8 +51,6 @@ app.use(
 );
 
 // Global rate limit: max 100 requests per IP per 15 minutes on all routes.
-// A stricter limiter for /auth is added separately in the auth router.
-
 app.use(limiter(100));
 
 // --- Parsers & docs ---
