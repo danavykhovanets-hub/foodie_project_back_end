@@ -15,9 +15,15 @@ cloudinary.config({
 
 export const removeTempFile = async (filePath?: string) => {
   if (!filePath) return;
-  await fs.promises.unlink(filePath).catch(() => {
-    // Already removed: nothing to do.
-  });
+  try {
+    await fs.promises.unlink(filePath);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== "ENOENT") {
+      showRequestWarningLog("Could not remove temp file", undefined, error, {
+        filePath,
+      });
+    }
+  }
 };
 
 export type UploadedImage = {
