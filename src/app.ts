@@ -11,6 +11,7 @@ import logger from "./logger.ts";
 import { errorHandler, notFoundHandler } from "./middleware/errorHandler.ts";
 import { generateOpenApiDocument } from "./openapi.ts";
 import usersRouter from "./routes/usersRouter.ts";
+import recipesRouter from "./routes/recipesRouter.ts";
 
 import { limiter } from "./utils/limiters.ts";
 
@@ -65,6 +66,8 @@ app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(openApiDocument));
 app.use("/auth", limiter(10), authRouter);
 
 app.use("/users", usersRouter);
+
+app.use("/recipes", recipesRouter);
 
 app.use(notFoundHandler);
 app.use(errorHandler);
