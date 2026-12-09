@@ -1,19 +1,56 @@
 import type { Request, Response } from "express";
+import createHttpError from "http-errors";
+
+import { UNAUTHORIZED_MESSAGE } from "../constants/auth.ts";
+import { USER_NOT_FOUND_MESSAGE } from "../constants/users.ts";
+import * as usersService from "../services/usersService.ts";
+import { showRequestInfoLog, showRequestWarningLog } from "../utils/loggers.ts";
 
 const sendNotImplemented = (res: Response) => {
   res.status(501).json({ error: "Not implemented" });
 };
 
-export const getCurrentUser = async (_req: Request, res: Response) => {
-  sendNotImplemented(res);
+export const getCurrentUser = async (req: Request, res: Response) => {
+  if (!req.user) {
+    showRequestWarningLog("Unauthorized request to current user profile", req);
+    throw createHttpError(401, UNAUTHORIZED_MESSAGE);
+  }
+
+  const { id: userId } = req.user;
+
+  const user = await usersService.getCurrentUser(userId);
+
+  if (!user) {
+    showRequestWarningLog("Current user not found", req, undefined, { userId });
+    throw createHttpError(404, USER_NOT_FOUND_MESSAGE);
+  }
+
+  showRequestInfoLog("Current user profile fetched", req, { userId });
+  res.json(user);
 };
 
 export const updateAvatar = async (_req: Request, res: Response) => {
   sendNotImplemented(res);
 };
 
-export const getFollowers = async (_req: Request, res: Response) => {
-  sendNotImplemented(res);
+export const getFollowers = async (req: Request, res: Response) => {
+  if (!req.user) {
+    showRequestWarningLog(
+      "Unauthorized request to current user followers",
+      req,
+    );
+    throw createHttpError(401, UNAUTHORIZED_MESSAGE);
+  }
+
+  const { id: userId } = req.user;
+
+  const followers = await usersService.getFollowers(userId);
+
+  showRequestInfoLog("Current user followers fetched", req, {
+    userId,
+    followersCount: followers.length,
+  });
+  res.json(followers);
 };
 
 export const getFollowing = async (_req: Request, res: Response) => {

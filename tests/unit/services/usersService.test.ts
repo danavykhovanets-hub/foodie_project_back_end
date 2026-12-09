@@ -1,0 +1,133 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import {
+  getCurrentUser,
+  getFollowers,
+} from "../../../src/services/usersService.ts";
+
+const { findUniqueMock, findManyFollowsMock } = vi.hoisted(() => ({
+  findUniqueMock: vi.fn(),
+  findManyFollowsMock: vi.fn(),
+}));
+
+vi.mock("../../../prisma/client.ts", () => ({
+  default: {
+    user: { findUnique: findUniqueMock },
+    follow: { findMany: findManyFollowsMock },
+  },
+}));
+
+const USER_ID = "64c8d958249fae54bae90bb9";
+
+const dbUser = {
+  id: USER_ID,
+  name: "John Doe",
+  email: "john@example.com",
+  avatar: "https://example.com/avatar.jpg",
+  _count: { recipes: 4, favorites: 3, followers: 2, following: 1 },
+};
+
+describe("Users service: get current user", () => {
+  beforeEach(() => {
+    findUniqueMock.mockReset();
+  });
+
+  it("returns the profile with the counters as flat fields", async () => {
+    findUniqueMock.mockResolvedValue(dbUser);
+
+    const result = await getCurrentUser(USER_ID);
+
+    expect(result).toEqual({
+      id: USER_ID,
+      name: "John Doe",
+      email: "john@example.com",
+      avatar: "https://example.com/avatar.jpg",
+      recipesCount: 4,
+      favoritesCount: 3,
+      followersCount: 2,
+      followingCount: 1,
+    });
+  });
+
+  it("returns null when the user does not exist", async () => {
+    findUniqueMock.mockResolvedValue(null);
+
+    expect(await getCurrentUser(USER_ID)).toBeNull();
+  });
+
+  it("queries by id, counts the statistics in the database and never selects the password", async () => {
+    findUniqueMock.mockResolvedValue(null);
+
+    await getCurrentUser(USER_ID);
+
+    const [query] = findUniqueMock.mock.calls[0];
+    expect(query.where).toEqual({ id: USER_ID });
+    expect(query.select).not.toHaveProperty("password");
+    expect(query.select._count).toEqual({
+      select: {
+        recipes: true,
+        favorites: true,
+        followers: true,
+        following: true,
+      },
+    });
+  });
+
+  it("lets database errors through to the caller", async () => {
+    findUniqueMock.mockRejectedValue(new Error("db down"));
+
+    await expect(getCurrentUser(USER_ID)).rejects.toThrow("db down");
+  });
+});
+
+describe("Users service: get followers", () => {
+  const jane = {
+    id: "64c8d958249fae54bae90bb8",
+    name: "Jane Doe",
+    avatar: "https://example.com/jane.jpg",
+  };
+  const bob = {
+    id: "64c8d958249fae54bae90bb7",
+    name: "Bob Smith",
+    avatar: null,
+  };
+
+  beforeEach(() => {
+    findManyFollowsMock.mockReset();
+  });
+
+  it("returns the public profiles of the followers as a flat list", async () => {
+    findManyFollowsMock.mockResolvedValue([
+      { follower: jane },
+      { follower: bob },
+    ]);
+
+    expect(await getFollowers(USER_ID)).toEqual([jane, bob]);
+  });
+
+  it("returns an empty list when nobody follows the user", async () => {
+    findManyFollowsMock.mockResolvedValue([]);
+
+    expect(await getFollowers(USER_ID)).toEqual([]);
+  });
+
+  it("queries the follows by followingId, newest first, and selects only public fields", async () => {
+    findManyFollowsMock.mockResolvedValue([]);
+
+    await getFollowers(USER_ID);
+
+    expect(findManyFollowsMock).toHaveBeenCalledWith({
+      where: { followingId: USER_ID },
+      select: {
+        follower: { select: { id: true, name: true, avatar: true } },
+      },
+      orderBy: { createdAt: "desc" },
+    });
+  });
+
+  it("lets database errors through to the caller", async () => {
+    findManyFollowsMock.mockRejectedValue(new Error("db down"));
+
+    await expect(getFollowers(USER_ID)).rejects.toThrow("db down");
+  });
+});
