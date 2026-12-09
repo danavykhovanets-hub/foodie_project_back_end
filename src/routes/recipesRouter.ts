@@ -1,6 +1,6 @@
 import { Router } from "express";
 
-import "../docs/recipesDocs.ts";
+import "../docs/recipes/index.ts";
 import {
   getRecipes,
   getPopularRecipes,

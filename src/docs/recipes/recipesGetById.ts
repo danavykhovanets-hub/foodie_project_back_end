@@ -1,9 +1,9 @@
-import { registry } from "../openapi.ts";
-import { z } from "../validators/config.ts";
+import { registry } from "../../openapi.ts";
+import { z } from "../../validators/config.ts";
 import {
   recipeDetailsSchema,
   recipeIdParamsSchema,
-} from "../validators/recipesValidator.ts";
+} from "../../validators/recipesValidator.ts";
 
 const ErrorResponseSchema = registry.register(
   "ErrorResponse",
