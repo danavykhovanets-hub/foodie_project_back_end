@@ -86,7 +86,6 @@ describe("POST /auth/register", () => {
         name: "John Doe",
         email: TEST_EMAIL,
         avatar: expect.any(String),
-        avatarPublicId: expect.any(String),
         createdAt: expect.any(String),
         updatedAt: expect.any(String),
       },
@@ -102,9 +101,6 @@ describe("POST /auth/register", () => {
     );
     expect(response.body.user.avatar).toBe(
       "https://res.cloudinary.com/test-account/image/upload/test-avatar.jpg",
-    );
-    expect(response.body.user.avatarPublicId).toBe(
-      "foodies/test-avatars/test-avatar",
     );
 
     // Verify that the user was actually saved.
@@ -137,6 +133,7 @@ describe("POST /auth/register", () => {
       JWT_SECRET,
     ) as jwt.JwtPayload;
     expect(decodedToken.sub).toBe(savedUser!.id);
+    expect(decodedToken.type).toBe("access");
 
     // Verify the refresh token cookie.
     const cookies = response.headers["set-cookie"] ?? [];
@@ -148,6 +145,14 @@ describe("POST /auth/register", () => {
 
     expect(refreshTokenCookie).toBeDefined();
     expect(refreshTokenCookie).toContain("HttpOnly");
+
+    const refreshToken = refreshTokenCookie!.split(";")[0].split("=")[1];
+    const decodedRefreshToken = jwt.verify(
+      refreshToken,
+      JWT_SECRET,
+    ) as jwt.JwtPayload;
+    expect(decodedRefreshToken.sub).toBe(savedUser!.id);
+    expect(decodedRefreshToken.type).toBe("refresh");
   });
 
   it("should return 400 when the request body is invalid", async () => {

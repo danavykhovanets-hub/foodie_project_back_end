@@ -15,12 +15,12 @@ if (!JWT_SECRET) {
 }
 
 export const createTokens = async (userId: string) => {
-  const accessToken = jwt.sign({}, JWT_SECRET, {
+  const accessToken = jwt.sign({ type: "access" }, JWT_SECRET, {
     subject: userId,
     expiresIn: ACCESS_TOKEN_LIFETIME / 1000,
   });
 
-  const refreshToken = jwt.sign({}, JWT_SECRET, {
+  const refreshToken = jwt.sign({ type: "refresh" }, JWT_SECRET, {
     subject: userId,
     expiresIn: REFRESH_TOKEN_LIFETIME / 1000,
   });
@@ -46,7 +46,7 @@ export const setRefreshTokenCookie = (res: Response, refreshToken: string) => {
   res.cookie("refreshToken", refreshToken, {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
-    sameSite: "strict",
+    sameSite: process.env.NODE_ENV === "production" ? "none" : "strict",
     maxAge: REFRESH_TOKEN_LIFETIME,
   });
 

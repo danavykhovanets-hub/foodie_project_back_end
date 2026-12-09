@@ -47,7 +47,9 @@ describe("Token utilities", () => {
       ) as JwtPayload;
 
       expect(accessPayload.sub).toBe(userId);
+      expect(accessPayload.type).toBe("access");
       expect(refreshPayload.sub).toBe(userId);
+      expect(refreshPayload.type).toBe("refresh");
     });
 
     it("should set the correct expiration times", async () => {

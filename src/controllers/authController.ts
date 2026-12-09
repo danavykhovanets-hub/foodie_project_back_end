@@ -7,7 +7,11 @@ import prisma from "../../prisma/client.ts";
 import { createTokens, setRefreshTokenCookie } from "../utils/tokens.ts";
 import { showRequestInfoLog, showRequestWarningLog } from "../utils/loggers.ts";
 
-import { uploadToCloudinary } from "../services/cloudinary.ts";
+import {
+  uploadToCloudinary,
+  deleteFromCloudinary,
+  UploadedImage,
+} from "../services/cloudinary.ts";
 
 export const register = async (req: Request, res: Response) => {
   const { name, email, password } = req.body;
@@ -16,49 +20,49 @@ export const register = async (req: Request, res: Response) => {
     where: { email },
   });
   if (userWithEmail) {
-    showRequestWarningLog(
-      `Registration failed: email ${email} already taken`,
-      req,
-    );
-    throw createHttpError(409, `Username or email already taken.`);
+    showRequestWarningLog("Registration failed: email already taken", req);
+    throw createHttpError(409, `Email already taken.`);
   }
 
   const hashPassword = await bcrypt.hash(password, 10);
 
-  let avatar = null;
-  let avatarPublicId = null;
-  if (req.file) {
-    const { url, publicId } = await uploadToCloudinary(
-      req.file.path,
-      "avatars",
-    );
-    avatar = url;
-    avatarPublicId = publicId;
+  let uploadedAvatar: UploadedImage | null = null;
+  try {
+    if (req.file) {
+      uploadedAvatar = await uploadToCloudinary(req.file.path, "avatars");
+    }
+
+    const newUser = await prisma.user.create({
+      data: {
+        name,
+        email,
+        password: hashPassword,
+        avatar: uploadedAvatar?.url ?? null,
+        avatarPublicId: uploadedAvatar?.publicId ?? null,
+      },
+      omit: {
+        password: true,
+        avatarPublicId: true,
+      },
+    });
+
+    showRequestInfoLog(`User ${newUser.id} added to the database.`, req);
+
+    const { accessToken, refreshToken } = await createTokens(newUser.id);
+    setRefreshTokenCookie(res, refreshToken);
+
+    showRequestInfoLog(`User ${newUser.id} registered successfully.`, req);
+    res.status(201).json({
+      user: newUser,
+      accessToken,
+    });
+  } catch (error) {
+    if (uploadedAvatar) {
+      await deleteFromCloudinary(uploadedAvatar.publicId);
+    }
+
+    throw error;
   }
-
-  const newUser = await prisma.user.create({
-    data: {
-      name,
-      email,
-      password: hashPassword,
-      avatar,
-      avatarPublicId,
-    },
-    omit: {
-      password: true,
-    },
-  });
-
-  showRequestInfoLog(`User ${newUser.id} added to the database.`, req);
-
-  const { accessToken, refreshToken } = await createTokens(newUser.id);
-  setRefreshTokenCookie(res, refreshToken);
-
-  showRequestInfoLog(`User ${newUser.id} registered successfully.`, req);
-  res.status(201).json({
-    user: newUser,
-    accessToken,
-  });
 };
 
 export const login = async (req: Request, res: Response) => {

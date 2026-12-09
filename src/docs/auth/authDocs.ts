@@ -26,9 +26,6 @@ export const registerResponseSchema = z.object({
         example:
           "https://res.cloudinary.com/cloud-name/image/upload/v12345678910/foodies/avatars/qweqweqweqweqwe.jpg",
       }),
-      avatarPublicId: z.string().nullable().openapi({
-        example: "foodies/avatars/qweqweqweqweqwe",
-      }),
       createdAt: z.iso.datetime().openapi({
         example: "2026-12-09T12:46:58.874Z",
       }),
@@ -58,11 +55,7 @@ registry.registerPath({
   },
   responses: {
     ...showResponseType(201, "User registered successfully", UserSchema),
-    ...showResponseType(
-      409,
-      "Username or email already taken",
-      ErrorResponseSchema,
-    ),
+    ...showResponseType(409, "Email already taken", ErrorResponseSchema),
     ...showResponseType(422, "Validation error", ValidationErrorResponseSchema),
     ...showResponseType(500, "Internal Server Error", ErrorResponseSchema),
   },
