@@ -1,7 +1,37 @@
-import { z } from "zod";
+import { z } from "./config.ts";
 
 export const userIdParamsSchema = z.object({
   id: z.string().trim().min(1),
 });
 
 export type UserIdParams = z.infer<typeof userIdParamsSchema>;
+
+const countSchema = z.number().int().nonnegative();
+
+export const currentUserSchema = z.object({
+  id: z.string().openapi({ example: "64c8d958249fae54bae90bb9" }),
+  name: z.string().openapi({ example: "John Doe" }),
+  email: z.email().openapi({ example: "john@example.com" }),
+  avatar: z.url().nullable().openapi({
+    example:
+      "https://res.cloudinary.com/demo/image/upload/v1/foodies/avatars/abc123.jpg",
+  }),
+  recipesCount: countSchema.openapi({
+    description: "Recipes created by the user",
+    example: 12,
+  }),
+  favoritesCount: countSchema.openapi({
+    description: "Recipes the user added to favorites",
+    example: 5,
+  }),
+  followersCount: countSchema.openapi({
+    description: "Users who follow the user",
+    example: 3,
+  }),
+  followingCount: countSchema.openapi({
+    description: "Users the user follows",
+    example: 7,
+  }),
+});
+
+export type CurrentUser = z.infer<typeof currentUserSchema>;
