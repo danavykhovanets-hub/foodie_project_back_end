@@ -3,7 +3,7 @@ import { z } from "./config.ts";
 export const recipeIdParamsSchema = z.object({
   id: z
     .string()
-    .regex(/^[a-z0-9]{20,30}$/i, "Invalid recipe id")
+    .regex(/^[a-zA-Z0-9]{20,30}$/, "Invalid recipe id")
     .openapi({ example: "6462a8f74c3d0ddd28897fcd" }),
 });
 
