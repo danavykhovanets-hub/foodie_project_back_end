@@ -10,7 +10,7 @@ import {
 
 import { registerSchema } from "../../validators/authValidator.ts";
 
-export const registerResponseSchema = z.object({
+const registerResponseSchema = z.object({
   user: z
     .object({
       id: z.string().openapi({
@@ -40,7 +40,7 @@ export const registerResponseSchema = z.object({
 });
 
 const RegisterSchema = registry.register("User Register Data", registerSchema);
-const UserSchema = registry.register(
+export const UserSchema = registry.register(
   "User Response Details",
   registerResponseSchema,
 );
