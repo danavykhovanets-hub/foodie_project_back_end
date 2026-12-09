@@ -2,11 +2,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const findUnique = vi.fn();
 
-vi.mock("../../prisma/client.ts", () => ({
+vi.mock("../../../prisma/client.ts", () => ({
   default: { recipe: { findUnique: (...args: unknown[]) => findUnique(...args) } },
 }));
 
-const { getRecipeById } = await import("../../src/services/recipesService.ts");
+const { getRecipeById } = await import("../../../src/services/recipesService.ts");
 
 const ID = "6462a8f74c3d0ddd28897fcd";
 

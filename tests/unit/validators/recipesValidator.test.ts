@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { recipeIdParamsSchema } from "../../src/validators/recipesValidator.ts";
+import { recipeIdParamsSchema } from "../../../src/validators/recipesValidator.ts";
 
 describe("recipeIdParamsSchema", () => {
   it.each([
