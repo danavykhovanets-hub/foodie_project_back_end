@@ -13,56 +13,34 @@ import {
   UploadedImage,
 } from "../services/cloudinary.ts";
 
+import { registerUser } from "../services/authServices.ts";
+
 export const register = async (req: Request, res: Response) => {
   const { name, email, password } = req.body;
+  const requestMetadata = {
+    requestId: String(req.id),
+    method: req.method,
+    url: req.originalUrl,
+  };
 
-  const userWithEmail = await prisma.user.findUnique({
-    where: { email },
+  const newUser = await registerUser({
+    name,
+    email,
+    password,
+    avatarFilePath: req.file?.path,
+    requestMetadata,
   });
-  if (userWithEmail) {
-    showRequestWarningLog("Registration failed: email already taken", req);
-    throw createHttpError(409, `Email already taken.`);
-  }
 
-  const hashPassword = await bcrypt.hash(password, 10);
+  showRequestInfoLog(`User ${newUser.id} added to the database.`, req);
 
-  let uploadedAvatar: UploadedImage | null = null;
-  try {
-    if (req.file) {
-      uploadedAvatar = await uploadToCloudinary(req.file.path, "avatars");
-    }
+  const { accessToken, refreshToken } = await createTokens(newUser.id);
+  setRefreshTokenCookie(res, refreshToken);
 
-    const newUser = await prisma.user.create({
-      data: {
-        name,
-        email,
-        password: hashPassword,
-        avatar: uploadedAvatar?.url ?? null,
-        avatarPublicId: uploadedAvatar?.publicId ?? null,
-      },
-      omit: {
-        password: true,
-        avatarPublicId: true,
-      },
-    });
-
-    showRequestInfoLog(`User ${newUser.id} added to the database.`, req);
-
-    const { accessToken, refreshToken } = await createTokens(newUser.id);
-    setRefreshTokenCookie(res, refreshToken);
-
-    showRequestInfoLog(`User ${newUser.id} registered successfully.`, req);
-    res.status(201).json({
-      user: newUser,
-      accessToken,
-    });
-  } catch (error) {
-    if (uploadedAvatar) {
-      await deleteFromCloudinary(uploadedAvatar.publicId);
-    }
-
-    throw error;
-  }
+  showRequestInfoLog(`User ${newUser.id} registered successfully.`, req);
+  res.status(201).json({
+    user: newUser,
+    accessToken,
+  });
 };
 
 export const login = async (req: Request, res: Response) => {
