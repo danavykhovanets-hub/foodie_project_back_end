@@ -1,7 +1,11 @@
 import fs from "node:fs";
 import createHttpError from "http-errors";
 import { v2 as cloudinary } from "cloudinary";
-import logger from "../logger.ts";
+import {
+  showRequestErrorLog,
+  showRequestInfoLog,
+  showRequestWarningLog,
+} from "../utils/loggers.ts";
 
 cloudinary.config({
   cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
@@ -37,11 +41,16 @@ export const uploadToCloudinary = async (
     const result = await cloudinary.uploader.upload(filePath, {
       folder: `foodies/${folder}`,
     });
-    logger.info({ folder, publicId: result.public_id }, "Image uploaded to Cloudinary");
+    showRequestInfoLog("Image uploaded to Cloudinary", undefined, {
+      folder,
+      publicId: result.public_id,
+    });
     return { url: result.secure_url, publicId: result.public_id };
   } catch (error) {
     // Usually wrong CLOUDINARY_* values in .env or no internet connection.
-    logger.error({ err: error, folder }, "Cloudinary upload failed");
+    showRequestErrorLog("Cloudinary upload failed", undefined, error, {
+      folder,
+    });
     throw createHttpError(502, "Image upload to Cloudinary failed");
   } finally {
     await removeTempFile(filePath);
@@ -59,8 +68,15 @@ export const deleteFromCloudinary = async (publicId?: string | null) => {
   if (!publicId) return;
   try {
     await cloudinary.uploader.destroy(publicId);
-    logger.info({ publicId }, "Image deleted from Cloudinary");
+    showRequestInfoLog("Image deleted from Cloudinary", undefined, {
+      publicId,
+    });
   } catch (error) {
-    logger.warn({ err: error, publicId }, "Could not delete image from Cloudinary");
+    showRequestWarningLog(
+      "Could not delete image from Cloudinary",
+      undefined,
+      error,
+      { publicId },
+    );
   }
 };

@@ -102,16 +102,21 @@ erDiagram
 
 ## Логування
 
-Логер один на весь застосунок: `src/logger.ts` (pino). Кожен HTTP-запит логується автоматично через pino-http. У контролерах логуйте важливі події:
+Логер один на весь застосунок: `src/logger.ts` (pino). Кожен HTTP-запит логується автоматично через pino-http. Для прикладних повідомлень використовуйте функції з `src/utils/loggers.ts`:
 
 ```ts
-import logger from "../logger.ts";
+import {
+  showRequestErrorLog,
+  showRequestInfoLog,
+  showRequestWarningLog,
+} from "../utils/loggers.ts";
 
-logger.info({ userId: user.id }, "User registered");
-logger.warn({ email }, "Failed login attempt");
+showRequestInfoLog("User registered", req);
+showRequestWarningLog("Failed login attempt", req);
+showRequestErrorLog("Request failed", req, error);
 ```
 
-У розробці логи кольорові й читабельні, на продакшні (`NODE_ENV=production`) — JSON-рядки, під час тестів логер мовчить. Рівень можна змінити змінною `LOG_LEVEL` (наприклад, `debug`).
+Перший аргумент — повідомлення, далі можна передати Express `req` (щоб додати `requestId`, HTTP-метод і URL), об'єкт помилки для `showRequestErrorLog` / `showRequestWarningLog` та контекстні поля для структурованого логу. Для логів поза HTTP-запитами `req` можна не передавати. У розробці логи кольорові й читабельні, на продакшні (`NODE_ENV=production`) — JSON-рядки, під час тестів логер мовчить. Рівень можна змінити змінною `LOG_LEVEL` (наприклад, `debug`).
 
 ## Завантаження зображень
 
@@ -199,6 +204,8 @@ npm run prisma:migrate -- --name коротка-назва-зміни
 ├── src/
 │   ├── app.ts             # Express: helmet, CORS, rate limit, логування, роутери
 │   ├── logger.ts          # pino-логер
+│   ├── utils/
+│   │   └── loggers.ts     # прикладні функції логування
 │   ├── openapi.ts         # Swagger
 │   ├── middleware/
 │   │   ├── errorHandler.ts  # 404 і перетворення помилок на JSON
