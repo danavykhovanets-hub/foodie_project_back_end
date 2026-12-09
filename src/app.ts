@@ -17,6 +17,8 @@ import { limiter } from "./utils/limiters.ts";
 
 import authRouter from "./routes/authRouter.ts";
 
+import areasRouter from "./routes/areasRouter.ts";
+
 const app = express();
 
 // On Render (and similar hosts) requests come through a proxy.
@@ -66,6 +68,8 @@ app.use("/auth", limiter(10), authRouter);
 app.use("/users", usersRouter);
 
 app.use("/recipes", recipesRouter);
+
+app.use("/areas", areasRouter);
 
 app.use(notFoundHandler);
 app.use(errorHandler);
