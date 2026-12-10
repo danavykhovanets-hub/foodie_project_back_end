@@ -4,6 +4,7 @@ import {
   getCurrentUser,
   getFollowers,
   getFollowing,
+  getUserById,
 } from "../../../src/services/usersService.ts";
 
 const { findUniqueMock, findManyFollowsMock } = vi.hoisted(() => ({
@@ -182,5 +183,59 @@ describe("Users service: get following", () => {
     findManyFollowsMock.mockRejectedValue(new Error("db down"));
 
     await expect(getFollowing(USER_ID)).rejects.toThrow("db down");
+  });
+});
+
+describe("Users service: get user by id", () => {
+  beforeEach(() => {
+    findUniqueMock.mockReset();
+  });
+
+  it("returns the profile with the counters as flat fields", async () => {
+    findUniqueMock.mockResolvedValue({
+      id: USER_ID,
+      name: "John Doe",
+      email: "john@example.com",
+      avatar: null,
+      _count: { recipes: 4, followers: 2 },
+    });
+
+    expect(await getUserById(USER_ID)).toEqual({
+      id: USER_ID,
+      name: "John Doe",
+      email: "john@example.com",
+      avatar: null,
+      recipesCount: 4,
+      followersCount: 2,
+    });
+  });
+
+  it("returns null when the user does not exist", async () => {
+    findUniqueMock.mockResolvedValue(null);
+
+    expect(await getUserById(USER_ID)).toBeNull();
+  });
+
+  it("queries by id and selects only the profile fields and the two counters", async () => {
+    findUniqueMock.mockResolvedValue(null);
+
+    await getUserById(USER_ID);
+
+    expect(findUniqueMock).toHaveBeenCalledWith({
+      where: { id: USER_ID },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        avatar: true,
+        _count: { select: { recipes: true, followers: true } },
+      },
+    });
+  });
+
+  it("lets database errors through to the caller", async () => {
+    findUniqueMock.mockRejectedValue(new Error("db down"));
+
+    await expect(getUserById(USER_ID)).rejects.toThrow("db down");
   });
 });

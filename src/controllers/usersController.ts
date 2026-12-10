@@ -5,6 +5,7 @@ import { UNAUTHORIZED_MESSAGE } from "../constants/auth.ts";
 import { USER_NOT_FOUND_MESSAGE } from "../constants/users.ts";
 import * as usersService from "../services/usersService.ts";
 import { showRequestInfoLog, showRequestWarningLog } from "../utils/loggers.ts";
+import type { UserIdParams } from "../validators/usersValidator.ts";
 
 const sendNotImplemented = (res: Response) => {
   res.status(501).json({ error: "Not implemented" });
@@ -73,8 +74,23 @@ export const getFollowing = async (req: Request, res: Response) => {
   res.json(following);
 };
 
-export const getUserById = async (_req: Request, res: Response) => {
-  sendNotImplemented(res);
+export const getUserById = async (req: Request, res: Response) => {
+  if (!req.user) {
+    showRequestWarningLog("Unauthorized request to user profile", req);
+    throw createHttpError(401, UNAUTHORIZED_MESSAGE);
+  }
+
+  const { id: userId } = req.params as UserIdParams;
+
+  const user = await usersService.getUserById(userId);
+
+  if (!user) {
+    showRequestWarningLog("User not found", req, undefined, { userId });
+    throw createHttpError(404, USER_NOT_FOUND_MESSAGE);
+  }
+
+  showRequestInfoLog("User profile fetched", req, { userId });
+  res.json(user);
 };
 
 export const followUser = async (_req: Request, res: Response) => {
