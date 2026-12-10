@@ -58,11 +58,7 @@ describe("GET /ingredients", () => {
         method: "GET",
         originalUrl: "/ingredients",
       }),
-      expect.objectContaining({
-        status: 500,
-        message: "Failed to retrieve ingredients",
-        cause: error,
-      })
+      error
     );
   });
 });

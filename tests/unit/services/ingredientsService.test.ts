@@ -61,15 +61,11 @@ describe("getAllIngredients", () => {
     expect(result).toEqual([]);
   });
 
-  it("should throw 500 when the database query fails", async () => {
+  it("should throw an error when the database query fails", async () => {
     const error = new Error("Database error");
 
     findManyMock.mockRejectedValue(error);
 
-    await expect(getAllIngredients()).rejects.toMatchObject({
-      status: 500,
-      message: "Failed to retrieve ingredients",
-      cause: error,
-    });
+    await expect(getAllIngredients()).rejects.toThrow("Database error");
   });
 });
