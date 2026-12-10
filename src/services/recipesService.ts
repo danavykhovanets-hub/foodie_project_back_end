@@ -10,6 +10,8 @@ import {
 import { buildPaginationMeta, getSkip } from "../utils/pagination.ts";
 import { getPreviewUrl, getRecipeImageUrl } from "./cloudinary.ts";
 import type {
+  PopularRecipes,
+  PopularRecipesQuery,
   RecipeDetails,
   RecipePreview,
   RecipesPage,
@@ -140,4 +142,16 @@ export const findRecipes = async ({
     data: rows.map(toRecipePreview),
     pagination: buildPaginationMeta(total, page, limit),
   };
+};
+
+export const findPopularRecipes = async ({
+  limit,
+}: PopularRecipesQuery): Promise<PopularRecipes> => {
+  const rows = await prisma.recipe.findMany({
+    select: recipePreviewSelect,
+    orderBy: [{ favoritedBy: { _count: "desc" } }, { id: "asc" }],
+    take: limit,
+  });
+
+  return { data: rows.map(toRecipePreview) };
 };

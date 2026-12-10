@@ -7,6 +7,7 @@ import {
 } from "../controllers/recipesController.ts";
 import { validateParams, validateQuery } from "../middleware/validate.ts";
 import {
+  popularRecipesQuerySchema,
   recipeIdParamsSchema,
   recipesQuerySchema,
 } from "../validators/recipesValidator.ts";
@@ -14,7 +15,11 @@ import {
 const recipesRouter = Router();
 
 recipesRouter.get("/", validateQuery(recipesQuerySchema), getRecipes);
-recipesRouter.get("/popular", getPopularRecipes);
+recipesRouter.get(
+  "/popular",
+  validateQuery(popularRecipesQuerySchema),
+  getPopularRecipes,
+);
 recipesRouter.get("/:id", validateParams(recipeIdParamsSchema), getRecipeById);
 
 export default recipesRouter;

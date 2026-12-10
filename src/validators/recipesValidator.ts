@@ -35,6 +35,14 @@ export const recipesQuerySchema = z.object({
 
 export type RecipesQuery = z.infer<typeof recipesQuerySchema>;
 
+export const POPULAR_RECIPES_DEFAULT_LIMIT = 4;
+
+export const popularRecipesQuerySchema = z.object({
+  limit: intQuery(RECIPES_MAX_LIMIT, POPULAR_RECIPES_DEFAULT_LIMIT),
+});
+
+export type PopularRecipesQuery = z.infer<typeof popularRecipesQuerySchema>;
+
 const refSchema = z.object({ id: z.string(), name: z.string() });
 
 const ownerSchema = z.object({
@@ -88,3 +96,9 @@ export const recipesPageSchema = z.object({
 });
 
 export type RecipesPage = z.infer<typeof recipesPageSchema>;
+
+export const popularRecipesSchema = z.object({
+  data: z.array(recipePreviewSchema),
+});
+
+export type PopularRecipes = z.infer<typeof popularRecipesSchema>;
