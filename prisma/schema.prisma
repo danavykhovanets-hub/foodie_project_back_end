@@ -16,6 +16,7 @@ model User {
   email          String   @unique
   password       String
   avatar         String?
+  // Cloudinary public_id of the avatar: needed to delete the old image when it is replaced
   avatarPublicId String?
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
@@ -35,9 +36,8 @@ model User {
 model RefreshToken {
   id        String   @id @default(cuid())
   token     String   @unique
-  userId    String
+  userId    String   @unique
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  expiresAt DateTime
   createdAt DateTime @default(now())
 
   @@index([userId])
@@ -78,6 +78,7 @@ model Recipe {
   description     String?
   instructions    String
   thumb           String?
+  // Cloudinary public IDs are absent for seeded images stored outside Cloudinary.
   thumbPublicId   String?
   preview         String?
   previewPublicId String?

@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import type { RequestHandler } from "express";
-import createHttpError, { isHttpError } from "http-errors";
+import createHttpError from "http-errors";
 import multer from "multer";
 import type { Logger } from "pino";
 import sharp from "sharp";
@@ -22,7 +22,7 @@ const maxRecipeTextFields = 64;
 const defaultUploadDirectory = fileURLToPath(new URL("../../uploads/", import.meta.url));
 
 interface ImageUploadOptions {
-  logger: Pick<Logger, "warn" | "error">;
+  logger: Pick<Logger, "error">;
   maxFileSize?: number;
   uploadDirectory?: string;
 }
@@ -138,13 +138,7 @@ export function createImageUploadMiddleware({
       } catch (cause) {
         await cleanup();
         if (res.destroyed) return;
-        const error = normalizeUploadError(cause, maxFileSize);
-        if (isHttpError(error) && error.statusCode === 400) {
-          logger.warn({ err: error }, "Image upload rejected");
-        } else {
-          logger.error({ err: error }, "Could not process image upload");
-        }
-        next(error);
+        next(normalizeUploadError(cause, maxFileSize));
         return;
       }
 

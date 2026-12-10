@@ -1,19 +1,8 @@
-import {
-  extendZodWithOpenApi,
-  OpenApiGeneratorV3,
-  OpenAPIRegistry,
-} from "@asteasolutions/zod-to-openapi";
-import { z } from "zod";
+import { OpenApiGeneratorV3 } from "@asteasolutions/zod-to-openapi";
+import { registry } from "./openapiRegistry.ts";
 
-extendZodWithOpenApi(z);
-
-export const registry = new OpenAPIRegistry();
-
-registry.registerComponent("securitySchemes", "bearerAuth", {
-  type: "http",
-  scheme: "bearer",
-  bearerFormat: "JWT",
-});
+// Import route docs after this line
+import "./docs/auth/authDocs.ts";
 
 export function generateOpenApiDocument() {
   const generator = new OpenApiGeneratorV3(registry.definitions);

@@ -84,11 +84,11 @@ erDiagram
 
 | Модель             | Для чого                                                              |
 | ------------------ | --------------------------------------------------------------------- |
-| `User`             | Користувач: ім'я, email, хешований пароль, аватар                     |
+| `User`             | Користувач: ім'я, email, хешований пароль, аватар (+ `avatarPublicId`) |
 | `RefreshToken`     | Активні сесії; логаут видаляє токен користувача                       |
 | `Category`, `Area` | Довідники категорій і регіонів (для фільтрів і форми рецепта)        |
 | `Ingredient`       | Довідник інгредієнтів                                                 |
-| `Recipe`           | Рецепт; посилається на категорію, регіон і автора                     |
+| `Recipe`           | Рецепт; посилається на категорію, регіон і автора (+ `thumbPublicId`) |
 | `RecipeIngredient` | Інгредієнти рецепта з кількістю (`measure`)                           |
 | `Favorite`         | Обране; популярність рецепта = кількість записів у `Favorite`         |
 | `Follow`           | Підписки: `followerId` підписаний на `followingId`                   |
@@ -99,6 +99,61 @@ erDiagram
 - **Лічильники профілю:** `_count: { select: { recipes: true, favorites: true, followers: true, following: true } }`
 - **Популярні рецепти:** `orderBy: { favoritedBy: { _count: "desc" } }`
 - **Пошук за інгредієнтом:** `where: { ingredients: { some: { ingredientId } } }`
+
+## Логування
+
+Логер один на весь застосунок: `src/logger.ts` (pino). Кожен HTTP-запит логується автоматично через pino-http. Для прикладних повідомлень використовуйте функції з `src/utils/loggers.ts`:
+
+```ts
+import {
+  showRequestErrorLog,
+  showRequestInfoLog,
+  showRequestWarningLog,
+} from "../utils/loggers.ts";
+
+showRequestInfoLog("User registered", req);
+showRequestWarningLog("Failed login attempt", req);
+showRequestErrorLog("Request failed", req, error);
+```
+
+Перший аргумент — повідомлення, далі можна передати Express `req` (щоб додати `requestId`, HTTP-метод і URL), об'єкт помилки для `showRequestErrorLog` / `showRequestWarningLog` та контекстні поля для структурованого логу. Для логів поза HTTP-запитами `req` можна не передавати. У розробці логи кольорові й читабельні, на продакшні (`NODE_ENV=production`) — JSON-рядки, під час тестів логер мовчить. Рівень можна змінити змінною `LOG_LEVEL` (наприклад, `debug`).
+
+## Завантаження зображень
+
+Під час реєстрації `uploadImage("avatar")` з `src/middleware/upload.ts` приймає один необов'язковий аватар у форматі JPEG, PNG або WebP розміром до 5 МіБ.
+
+`uploadToCloudinary` повертає `url` (показувати картинку) і `publicId` (зберігаємо в `avatarPublicId` / `thumbPublicId`, щоб потім видалити файл з Cloudinary). Друге значення — папка в Cloudinary (`avatars`, `recipes`). Якщо Cloudinary недоступний або ключі в `.env` неправильні, повертається `502 Image upload to Cloudinary failed`, а тимчасовий файл однаково видаляється.
+
+`deleteFromCloudinary` нічого не робить, якщо `publicId` порожній (у рецептів із seed його немає: їхні фото лежать не в нашому Cloudinary), і ніколи не кидає помилку: якщо видалити не вдалося, це лише запишеться в лог.
+
+Помилки в контролерах просто кидайте — їх перетворить на JSON `src/middleware/errorHandler.ts`:
+
+```ts
+import createHttpError from "http-errors";
+throw createHttpError(404, "Recipe not found");
+```
+
+## Тести
+
+Інтеграційні тести працюють з **окремою** тестовою базою (`TEST_DATABASE_URL`). Вони вимагають, щоб її URL відрізнявся від `DATABASE_URL`. Модульні тести можна запустити без бази командою `npm test -- --run --project unit`.
+
+1. Підготуйте тестову базу (один раз після клонування і щоразу, коли хтось додав нову міграцію):
+
+   ```bash
+   npm run test:db
+   ```
+
+2. Запустіть тести:
+
+   ```bash
+   npm test
+   ```
+
+Приклади в `tests/`, за зразком яких пишемо свої:
+
+- `app.test.ts` — запити через Supertest: helmet, CORS, 404, зламаний JSON
+- `database.test.ts` — запити до тестової бази через Prisma
+- `upload.test.ts` — завантаження й видалення фото з моком Cloudinary (без реальних запитів)
 
 ## Робота зі схемою в команді
 
@@ -117,6 +172,7 @@ npm run prisma:migrate -- --name коротка-назва-зміни
 | `npm run dev`             | Запуск з автоперезапуском             |
 | `npm start`               | Запуск без автоперезапуску            |
 | `npm test`                | Тести (Vitest)                        |
+| `npm run test:db`         | Підготувати тестову базу              |
 | `npm run prisma:migrate`  | Створити й застосувати міграцію       |
 | `npm run prisma:generate` | Згенерувати Prisma Client             |
 | `npm run prisma:seed`     | Заповнити базу стартовими даними      |
@@ -126,11 +182,22 @@ npm run prisma:migrate -- --name коротка-назва-зміни
 ```
 ├── index.ts               # запуск сервера
 ├── src/
-│   ├── app.ts             # Express: helmet, CORS, rate limit, роутери, обробник помилок
+│   ├── app.ts             # Express: helmet, CORS, rate limit, логування, роутери
+│   ├── logger.ts          # pino-логер
+│   ├── utils/
+│   │   └── loggers.ts     # прикладні функції логування
 │   ├── openapi.ts         # Swagger
+│   ├── middleware/
+│   │   ├── errorHandler.ts  # 404 і перетворення помилок на JSON
+│   │   └── upload.ts        # multer: тимчасове збереження фото
+│   ├── services/
+│   │   └── cloudinary.ts    # завантаження в Cloudinary
 │   ├── controllers/
 │   ├── routes/
 │   └── validators/
+├── tests/                 # Vitest + Supertest
+├── scripts/
+│   └── prepare-test-db.ts # міграції й seed для тестової бази
 ├── prisma/
 │   ├── schema.prisma
 │   ├── migrations/

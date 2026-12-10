@@ -24,7 +24,7 @@ const maxFileSize = 1024;
 const pngAttachment = { filename: "image.png", contentType: "image/png" };
 
 function createLogger() {
-  return { warn: vi.fn(), error: vi.fn() };
+  return { error: vi.fn() };
 }
 
 describe("image upload middleware", () => {
@@ -134,7 +134,6 @@ describe("image upload middleware", () => {
   it("rejects a recipe upload with a missing preview", async () => {
     await request(app).post("/recipes").attach("thumb", png, pngAttachment)
       .expect(400, { error: 'Missing image "preview"' });
-    expect(logger.warn).toHaveBeenCalledOnce();
   });
 
   it("rejects non-multipart requests", async () => {
