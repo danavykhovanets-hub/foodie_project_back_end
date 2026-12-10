@@ -10,11 +10,11 @@ import type { ErrorRequestHandler } from "express";
 import request from "supertest";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { createImageUploadMiddleware } from "../middleware/image-upload.ts";
+import { createImageUploadMiddleware } from "../../../src/middleware/image-upload.ts";
 
-const png = readFileSync(new URL("./fixtures/upload.png", import.meta.url));
-const jpeg = readFileSync(new URL("./fixtures/upload.jpg", import.meta.url));
-const webp = readFileSync(new URL("./fixtures/upload.webp", import.meta.url));
+const png = readFileSync(new URL("../../fixtures/upload.png", import.meta.url));
+const jpeg = readFileSync(new URL("../../fixtures/upload.jpg", import.meta.url));
+const webp = readFileSync(new URL("../../fixtures/upload.webp", import.meta.url));
 const formats = [
   { data: png, filename: "image.png", contentType: "image/png" },
   { data: jpeg, filename: "image.jpg", contentType: "image/jpeg" },

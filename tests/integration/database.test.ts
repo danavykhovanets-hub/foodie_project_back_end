@@ -1,7 +1,7 @@
 // Example: tests that talk to the TEST database through Prisma.
 // Prepare it first with: npm run test:db
 import { afterAll, describe, expect, it } from "vitest";
-import prisma from "../prisma/client.ts";
+import prisma from "../../prisma/client.ts";
 
 afterAll(async () => {
   await prisma.$disconnect();

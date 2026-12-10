@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { createCloudinaryImageService } from "../services/cloudinary-images.ts";
+import { createCloudinaryImageService } from "../../../src/services/cloudinary-images.ts";
 
 const thumb = { path: "/uploads/thumb", fieldname: "thumb" } as Express.Multer.File;
 const preview = { path: "/uploads/preview", fieldname: "preview" } as Express.Multer.File;

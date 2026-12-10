@@ -120,7 +120,7 @@ showRequestErrorLog("Request failed", req, error);
 
 ## Завантаження зображень
 
-Під час реєстрації `uploadImage("avatar")` з `src/middleware/upload.ts` приймає один необов'язковий аватар у форматі JPEG, PNG або WebP розміром до 5 МіБ.
+Під час реєстрації `uploadImage("avatar")` з `src/middleware/upload.ts` приймає один необов'язковий аватар у форматі JPEG, PNG або WebP розміром до 5 МіБ і до 16 мегапікселів. Пошкоджені файли повертають помилку 400.
 
 `uploadToCloudinary` повертає `url` (показувати картинку) і `publicId` (зберігаємо в `avatarPublicId` / `thumbPublicId`, щоб потім видалити файл з Cloudinary). Друге значення — папка в Cloudinary (`avatars`, `recipes`). Якщо Cloudinary недоступний або ключі в `.env` неправильні, повертається `502 Image upload to Cloudinary failed`, а тимчасовий файл однаково видаляється.
 
@@ -174,22 +174,31 @@ npm run prisma:migrate -- --name коротка-назва-зміни
 | `npm test`                | Тести (Vitest)                        |
 | `npm run test:db`         | Підготувати тестову базу              |
 | `npm run prisma:migrate`  | Створити й застосувати міграцію       |
-| `npm run prisma:deploy`   | Застосувати міграції до наявної бази  |
 | `npm run prisma:generate` | Згенерувати Prisma Client             |
 | `npm run prisma:seed`     | Заповнити базу стартовими даними      |
 
-Базу, створену на гілці завантаження зображень до злиття з `main`, оновлюйте
-командою `npm run prisma:deploy`. Якщо вже виконано міграцію
-`20261208190000_add_image_public_ids`, команда перевірить наявні стовпці,
-позначить дві міграції з тими самими змінами як виконані та застосує решту.
-Значення URL і Cloudinary ID зберігаються. Ця сама команда працює для свіжої
-бази та бази з міграціями `main`.
+### Оновлення бази після старої міграції завантаження
 
-У базі зі старої гілки залишиться запис про початкову міграцію. Для такої
-бази використовуйте `npm run prisma:deploy` для оновлень. Якщо
-`prisma migrate dev` повідомляє про розбіжність історії та пропонує скинути
-базу, скасуйте скидання та створюйте нові міграції в окремій базі з історією
-`main`.
+Для нової бази та бази з міграціями `main` достатньо `npx prisma migrate deploy`.
+
+Дії нижче потрібні лише для бази, де успішно виконано стару міграцію
+`20261208190000_add_image_public_ids`. Спочатку перевірте її запис у
+`_prisma_migrations` (`finished_at` заповнено, `rolled_back_at` порожнє) та
+переконайтеся, що в базі вже є три nullable-стовпці типу `TEXT` без
+значення за замовчуванням: `User.avatarPublicId`, `Recipe.thumbPublicId` і
+`Recipe.previewPublicId`. Позначте як виконані лише ті з наведених міграцій,
+які ще не мають успішного запису для цієї бази.
+
+```bash
+npx prisma migrate resolve --applied 20261208192741_add_cloudinary_public_ids
+npx prisma migrate resolve --applied 20261209091000_add_preview_public_id
+npx prisma migrate deploy
+```
+
+Виконуйте всі команди з одним `DATABASE_URL`. Prisma пропустить повторне
+створення стовпців, тому наявні URL і Cloudinary ID збережуться. Якщо
+`migrate dev` на цій базі запропонує скидання через запис про стару міграцію,
+скасуйте його та створюйте нові міграції в окремій базі з історією `main`.
 
 ## Структура
 

@@ -1,21 +1,13 @@
 import { randomUUID } from "node:crypto";
-import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import type { RequestHandler } from "express";
 import createHttpError from "http-errors";
 import multer from "multer";
 import type { Logger } from "pino";
-import sharp from "sharp";
 
+import { isSupportedImageType, validateImage } from "../utils/image-validation.ts";
 import { createUploadDirectory, removeUploadDirectory } from "../utils/temporary-uploads.ts";
 
-const signatures = new Map([
-  ["image/jpeg", [{ offset: 0, bytes: Buffer.from([0xff, 0xd8, 0xff]) }]],
-  ["image/png", [{ offset: 0, bytes: Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]) }]],
-  ["image/webp", [{ offset: 0, bytes: Buffer.from("RIFF") }, { offset: 8, bytes: Buffer.from("WEBP") }]],
-]);
-
-const maxImagePixels = 16_000_000;
 const maxTextFieldSize = 32 * 1024;
 const maxRecipeTextFields = 64;
 
@@ -25,29 +17,6 @@ interface ImageUploadOptions {
   logger: Pick<Logger, "error">;
   maxFileSize?: number;
   uploadDirectory?: string;
-}
-
-async function validateImage(file: Express.Multer.File) {
-  const content = await readFile(file.path);
-  const matchesType = signatures.get(file.mimetype)?.every(({ offset, bytes }) =>
-    content.subarray(offset, offset + bytes.length).equals(bytes),
-  );
-  const invalidImage = `Invalid image data in "${file.fieldname}"`;
-
-  if (!matchesType) {
-    throw createHttpError(400, invalidImage);
-  }
-
-  try {
-    // Metadata alone can succeed on an image with missing or damaged pixels.
-    await sharp(content, {
-      animated: true,
-      failOn: "warning",
-      limitInputPixels: maxImagePixels,
-    }).stats();
-  } catch {
-    throw createHttpError(400, invalidImage);
-  }
 }
 
 function normalizeUploadError(error: unknown, maxFileSize: number) {
@@ -109,7 +78,7 @@ export function createImageUploadMiddleware({
             parts: maxTextFields + fields.length,
           },
           fileFilter: (_req, file, callback) => {
-            if (!signatures.has(file.mimetype)) {
+            if (!isSupportedImageType(file.mimetype)) {
               callback(createHttpError(400, `Image "${file.fieldname}" must be JPEG, PNG, or WebP`));
               return;
             }

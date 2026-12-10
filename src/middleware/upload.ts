@@ -5,10 +5,10 @@ import multer from "multer";
 import createHttpError from "http-errors";
 import type { NextFunction, Request, Response } from "express";
 import { removeTempFile } from "../services/cloudinary.ts";
+import { isSupportedImageType, validateImage } from "../utils/image-validation.ts";
 
 export const UPLOAD_DIR = path.resolve("uploads");
 export const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5 MB
-const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp"];
 
 fs.mkdirSync(UPLOAD_DIR, { recursive: true });
 
@@ -25,7 +25,7 @@ const multerUpload = multer({
   storage,
   limits: { fileSize: MAX_FILE_SIZE },
   fileFilter: (_req, file, cb) => {
-    if (!ALLOWED_TYPES.includes(file.mimetype)) {
+    if (!isSupportedImageType(file.mimetype)) {
       return cb(createHttpError(400, "Only JPEG, PNG or WEBP images are allowed"));
     }
     cb(null, true);
@@ -43,10 +43,12 @@ const cleanupTempFile = (req: Request, res: Response, next: NextFunction) => {
 
 // Accepts one optional image in a multipart/form-data request.
 // The file is available as req.file (undefined if none was sent).
-//
-//   router.patch("/avatar", authenticate, uploadImage("avatar"), updateAvatar);
-//   router.post("/", authenticate, uploadImage("thumb"), validateBody(...), createRecipe);
+// Registration uses this helper. The avatar and recipe endpoints use image-upload.ts.
 export const uploadImage = (fieldName: string) => [
   cleanupTempFile,
   multerUpload.single(fieldName),
+  async (req: Request, _res: Response, next: NextFunction) => {
+    if (req.file) await validateImage(req.file);
+    next();
+  },
 ];
