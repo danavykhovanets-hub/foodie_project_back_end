@@ -18,6 +18,8 @@ import { limiter } from "./utils/limiters.ts";
 
 import authRouter from "./routes/authRouter.ts";
 
+import areasRouter from "./routes/areasRouter.ts";
+
 const app = express();
 
 // On Render (and similar hosts) requests come through a proxy.
@@ -52,8 +54,6 @@ app.use(
 );
 
 // Global rate limit: max 100 requests per IP per 15 minutes on all routes.
-// A stricter limiter for /auth is added separately in the auth router.
-
 app.use(limiter(100));
 
 // --- Parsers & docs ---
@@ -69,6 +69,8 @@ app.use("/auth", limiter(10), authRouter);
 app.use("/users", usersRouter);
 
 app.use("/recipes", recipesRouter);
+
+app.use("/areas", areasRouter);
 
 app.use("/testimonials", testimonialsRouter);
 

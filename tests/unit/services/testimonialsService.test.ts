@@ -70,9 +70,12 @@ describe("Testimonials service: get testimonials", () => {
     expect(query.orderBy).toEqual({ createdAt: "desc" });
   });
 
-  it("lets database errors through to the caller", async () => {
-    findManyMock.mockRejectedValue(new Error("db down"));
+  it("should throw 500 when the database query fails", async () => {
+    findManyMock.mockRejectedValue(new Error("Database error"));
 
-    await expect(getTestimonials()).rejects.toThrow("db down");
+    await expect(getTestimonials()).rejects.toMatchObject({
+      status: 500,
+      message: "Failed to retrieve testimonials",
+    });
   });
 });

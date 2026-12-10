@@ -25,20 +25,23 @@ const testimonials: Testimonial[] = [
 ];
 
 const req = {} as Request;
-const res = { json: vi.fn() } as unknown as Response;
+const json = vi.fn();
+const status = vi.fn(() => ({ json }));
+const res = { status, json } as unknown as Response;
 
 describe("Testimonials controller: get testimonials", () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
 
-  it("responds with the testimonials and logs it as info", async () => {
+  it("responds 200 with the testimonials and logs it as info", async () => {
     getTestimonialsMock.mockResolvedValue(testimonials);
 
     await getTestimonials(req, res);
 
     expect(getTestimonialsMock).toHaveBeenCalled();
-    expect(res.json).toHaveBeenCalledWith(testimonials);
+    expect(status).toHaveBeenCalledWith(200);
+    expect(json).toHaveBeenCalledWith(testimonials);
     expect(showRequestInfoLog).toHaveBeenCalledWith(
       "Testimonials fetched",
       req,
@@ -47,10 +50,16 @@ describe("Testimonials controller: get testimonials", () => {
   });
 
   it("passes database errors on to the error handler", async () => {
-    getTestimonialsMock.mockRejectedValue(new Error("db down"));
+    getTestimonialsMock.mockRejectedValue(
+      Object.assign(new Error("Failed to retrieve testimonials"), {
+        status: 500,
+      }),
+    );
 
-    await expect(getTestimonials(req, res)).rejects.toThrow("db down");
-    expect(res.json).not.toHaveBeenCalled();
+    await expect(getTestimonials(req, res)).rejects.toMatchObject({
+      status: 500,
+    });
+    expect(json).not.toHaveBeenCalled();
     expect(showRequestInfoLog).not.toHaveBeenCalled();
   });
 });

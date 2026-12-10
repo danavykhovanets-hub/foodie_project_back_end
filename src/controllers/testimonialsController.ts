@@ -9,5 +9,5 @@ export const getTestimonials = async (req: Request, res: Response) => {
   showRequestInfoLog("Testimonials fetched", req, {
     count: testimonials.length,
   });
-  res.json(testimonials);
+  res.status(200).json(testimonials);
 };

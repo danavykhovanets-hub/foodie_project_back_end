@@ -1,6 +1,5 @@
 import { Router } from "express";
 
-import "../docs/testimonials/index.ts";
 import { getTestimonials } from "../controllers/testimonialsController.ts";
 
 const testimonialsRouter = Router();

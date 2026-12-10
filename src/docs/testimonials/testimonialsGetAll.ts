@@ -1,14 +1,9 @@
-import { registry } from "../../openapi.ts";
+import { registry } from "../../openapiRegistry.ts";
 import { z } from "../../validators/config.ts";
 import { testimonialSchema } from "../../validators/testimonialsValidator.ts";
-
-const errorResponseSchema = z.object({ error: z.string() });
+import { showResponseType, ErrorResponseSchema } from "../globalHelpers.ts";
 
 const TestimonialSchema = registry.register("Testimonial", testimonialSchema);
-
-const jsonContent = (schema: z.ZodType) => ({
-  "application/json": { schema },
-});
 
 registry.registerPath({
   method: "get",
@@ -17,14 +12,13 @@ registry.registerPath({
   summary: "Get all testimonials",
   description:
     "Public route: returns all testimonials for the landing page. No authentication required.",
+  security: [],
   responses: {
-    200: {
-      description: "List of testimonials",
-      content: jsonContent(z.array(TestimonialSchema)),
-    },
-    500: {
-      description: "Internal server error",
-      content: jsonContent(errorResponseSchema),
-    },
+    ...showResponseType(
+      200,
+      "List of testimonials",
+      z.array(TestimonialSchema),
+    ),
+    ...showResponseType(500, "Internal Server Error", ErrorResponseSchema),
   },
 });
