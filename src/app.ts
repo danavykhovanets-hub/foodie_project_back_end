@@ -9,16 +9,18 @@ import { pinoHttp } from "pino-http";
 
 import logger from "./logger.ts";
 import { errorHandler, notFoundHandler } from "./middleware/errorHandler.ts";
+
 import { generateOpenApiDocument } from "./openapi.ts";
-import usersRouter from "./routes/usersRouter.ts";
-import recipesRouter from "./routes/recipesRouter.ts";
+
 import testimonialsRouter from "./routes/testimonialsRouter.ts";
 import ingredientsRouter from "./routes/ingredientsRouter.ts";
+import { swaggerOptions } from "./openapiRegistry.ts";
 
 import { limiter } from "./utils/limiters.ts";
 
 import authRouter from "./routes/authRouter.ts";
-
+import usersRouter from "./routes/usersRouter.ts";
+import recipesRouter from "./routes/recipesRouter.ts";
 import areasRouter from "./routes/areasRouter.ts";
 
 const app = express();
@@ -51,7 +53,7 @@ app.use(
       callback(createHttpError(403, "Not allowed by CORS"));
     },
     credentials: true,
-  })
+  }),
 );
 
 // Global rate limit: max 100 requests per IP per 15 minutes on all routes.
@@ -65,11 +67,7 @@ const openApiDocument = generateOpenApiDocument();
 app.use(
   "/api-docs",
   swaggerUi.serve,
-  swaggerUi.setup(openApiDocument, {
-    swaggerOptions: {
-      withCredentials: true,
-    },
-  }),
+  swaggerUi.setup(openApiDocument, swaggerOptions),
 );
 
 // --- Routes go here ---
