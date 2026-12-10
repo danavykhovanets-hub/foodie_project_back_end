@@ -4,6 +4,7 @@ import { registry } from "./openapiRegistry.ts";
 // Import route docs after this line
 import "./docs/auth/authDocs.ts";
 import "./docs/areas/areasDocs.ts";
+import "./docs/users/index.ts";
 
 export function generateOpenApiDocument() {
   const generator = new OpenApiGeneratorV3(registry.definitions);
