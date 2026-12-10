@@ -7,7 +7,6 @@ import { uploadToCloudinary, deleteFromCloudinary } from "./cloudinary.ts";
 import type { UploadedImage } from "./cloudinary.ts";
 
 import { showRequestWarningLog } from "../utils/loggers.ts";
-
 import { verifyToken, createTokens } from "../utils/tokens.ts";
 
 interface RegisterUserInput {
@@ -157,4 +156,12 @@ export const refreshUserTokens = async ({
   );
 
   return { accessToken, refreshToken: newRefreshToken };
+};
+
+export const logoutUser = async (userId: string) => {
+  await prisma.refreshToken.deleteMany({
+    where: {
+      userId,
+    },
+  });
 };
