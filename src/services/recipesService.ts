@@ -4,7 +4,7 @@ import prisma from "../../prisma/client.ts";
 import type { Prisma } from "../../generated/prisma/client.ts";
 import { INGREDIENT_NOT_FOUND_MESSAGE } from "../constants/recipes.ts";
 import { buildPaginationMeta, getSkip } from "../utils/pagination.ts";
-import { getPreviewUrl } from "./cloudinary.ts";
+import { getPreviewUrl, getRecipeImageUrl } from "./cloudinary.ts";
 import type {
   RecipeDetails,
   RecipePreview,
@@ -18,6 +18,7 @@ const recipeDetailsSelect = {
   description: true,
   instructions: true,
   thumb: true,
+  thumbPublicId: true,
   time: true,
   category: { select: { id: true, name: true } },
   area: { select: { id: true, name: true } },
@@ -40,10 +41,11 @@ export const getRecipeById = async (
 
   if (!recipe) return null;
 
-  const { ingredients, ...rest } = recipe;
+  const { ingredients, thumb, thumbPublicId, ...rest } = recipe;
 
   return {
     ...rest,
+    thumb: getRecipeImageUrl(thumb, thumbPublicId),
     ingredients: ingredients.map(({ measure, ingredient }) => ({
       ...ingredient,
       measure,
