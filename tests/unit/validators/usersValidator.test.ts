@@ -1,0 +1,26 @@
+import { describe, expect, it } from "vitest";
+
+import { INVALID_USER_ID_MESSAGE } from "../../../src/constants/users.ts";
+import { userIdParamsSchema } from "../../../src/validators/usersValidator.ts";
+
+describe("userIdParamsSchema", () => {
+  it.each([
+    ["a seeded 24-character id", "64c8d958249fae54bae90bb9"],
+    ["a generated cuid", "cmiwhw8fe0000ko24k4ce6t9a"],
+  ])("accepts %s", (_label, id) => {
+    expect(userIdParamsSchema.safeParse({ id }).success).toBe(true);
+  });
+
+  it.each([
+    ["an empty id", ""],
+    ["19 characters", "a".repeat(19)],
+    ["31 characters", "a".repeat(31)],
+    ["non-alphanumeric characters", "64c8d958249fae54bae9-bb9"],
+    ["spaces around the id", " 64c8d958249fae54bae90bb9 "],
+  ])("rejects %s", (_label, id) => {
+    const result = userIdParamsSchema.safeParse({ id });
+
+    expect(result.success).toBe(false);
+    expect(result.error?.issues[0].message).toBe(INVALID_USER_ID_MESSAGE);
+  });
+});

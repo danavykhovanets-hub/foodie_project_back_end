@@ -7,6 +7,7 @@ import {
   getCurrentUser,
   getFollowers,
   getFollowing,
+  getUserById,
 } from "../../../src/controllers/usersController.ts";
 import * as usersService from "../../../src/services/usersService.ts";
 import {
@@ -15,6 +16,7 @@ import {
 } from "../../../src/utils/loggers.ts";
 import type {
   CurrentUser,
+  UserDetails,
   UserPublicProfile,
 } from "../../../src/validators/usersValidator.ts";
 
@@ -22,6 +24,7 @@ vi.mock("../../../src/services/usersService.ts", () => ({
   getCurrentUser: vi.fn(),
   getFollowers: vi.fn(),
   getFollowing: vi.fn(),
+  getUserById: vi.fn(),
 }));
 
 vi.mock("../../../src/utils/loggers.ts", () => ({
@@ -32,6 +35,7 @@ vi.mock("../../../src/utils/loggers.ts", () => ({
 const getCurrentUserMock = vi.mocked(usersService.getCurrentUser);
 const getFollowersMock = vi.mocked(usersService.getFollowers);
 const getFollowingMock = vi.mocked(usersService.getFollowing);
+const getUserByIdMock = vi.mocked(usersService.getUserById);
 
 const USER_ID = "64c8d958249fae54bae90bb9";
 
@@ -217,6 +221,81 @@ describe("Users controller: get following", () => {
     getFollowingMock.mockRejectedValue(new Error("db down"));
 
     await expect(getFollowing(req, res)).rejects.toThrow("db down");
+    expect(res.json).not.toHaveBeenCalled();
+  });
+});
+
+describe("Users controller: get user by id", () => {
+  const REQUESTED_USER_ID = "64c8d958249fae54bae90bb8";
+
+  const requestedUser: UserDetails = {
+    id: REQUESTED_USER_ID,
+    name: "Jane Doe",
+    email: "jane@example.com",
+    avatar: "https://example.com/jane.jpg",
+    recipesCount: 5,
+    followersCount: 2,
+  };
+
+  const userByIdReq = {
+    user: { id: USER_ID },
+    params: { id: REQUESTED_USER_ID },
+  } as unknown as Request;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("responds with the profile of the requested user, not the current one, and logs it as info", async () => {
+    getUserByIdMock.mockResolvedValue(requestedUser);
+
+    await getUserById(userByIdReq, res);
+
+    expect(getUserByIdMock).toHaveBeenCalledWith(REQUESTED_USER_ID);
+    expect(res.json).toHaveBeenCalledWith(requestedUser);
+    expect(showRequestInfoLog).toHaveBeenCalledWith(
+      "User profile fetched",
+      userByIdReq,
+      { userId: REQUESTED_USER_ID },
+    );
+  });
+
+  it("throws 401 and logs a warning when the request is not authenticated", async () => {
+    const unauthenticatedReq = {
+      params: { id: REQUESTED_USER_ID },
+    } as unknown as Request;
+
+    await expect(getUserById(unauthenticatedReq, res)).rejects.toMatchObject({
+      status: 401,
+      message: UNAUTHORIZED_MESSAGE,
+    });
+    expect(getUserByIdMock).not.toHaveBeenCalled();
+    expect(showRequestWarningLog).toHaveBeenCalledWith(
+      "Unauthorized request to user profile",
+      unauthenticatedReq,
+    );
+  });
+
+  it("throws 404 and logs a warning when the user does not exist", async () => {
+    getUserByIdMock.mockResolvedValue(null);
+
+    await expect(getUserById(userByIdReq, res)).rejects.toMatchObject({
+      status: 404,
+      message: USER_NOT_FOUND_MESSAGE,
+    });
+    expect(res.json).not.toHaveBeenCalled();
+    expect(showRequestWarningLog).toHaveBeenCalledWith(
+      "User not found",
+      userByIdReq,
+      undefined,
+      { userId: REQUESTED_USER_ID },
+    );
+  });
+
+  it("passes database errors on to the error handler", async () => {
+    getUserByIdMock.mockRejectedValue(new Error("db down"));
+
+    await expect(getUserById(userByIdReq, res)).rejects.toThrow("db down");
     expect(res.json).not.toHaveBeenCalled();
   });
 });

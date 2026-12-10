@@ -1,7 +1,14 @@
 import { z } from "./config.ts";
+import {
+  INVALID_USER_ID_MESSAGE,
+  USER_ID_PATTERN,
+} from "../constants/users.ts";
 
 export const userIdParamsSchema = z.object({
-  id: z.string().trim().min(1),
+  id: z
+    .string()
+    .regex(USER_ID_PATTERN, INVALID_USER_ID_MESSAGE)
+    .openapi({ example: "64c8d958249fae54bae90bb9" }),
 });
 
 export type UserIdParams = z.infer<typeof userIdParamsSchema>;
@@ -35,6 +42,17 @@ export const currentUserSchema = z.object({
 });
 
 export type CurrentUser = z.infer<typeof currentUserSchema>;
+
+export const userDetailsSchema = currentUserSchema.pick({
+  id: true,
+  name: true,
+  email: true,
+  avatar: true,
+  recipesCount: true,
+  followersCount: true,
+});
+
+export type UserDetails = z.infer<typeof userDetailsSchema>;
 
 export const userPublicProfileSchema = z.object({
   id: z.string().openapi({ example: "64c8d958249fae54bae90bb8" }),
