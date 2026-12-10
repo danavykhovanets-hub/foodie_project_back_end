@@ -62,7 +62,15 @@ app.use(limiter(100));
 app.use(express.json());
 app.use(cookieParser());
 const openApiDocument = generateOpenApiDocument();
-app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(openApiDocument));
+app.use(
+  "/api-docs",
+  swaggerUi.serve,
+  swaggerUi.setup(openApiDocument, {
+    swaggerOptions: {
+      withCredentials: true,
+    },
+  }),
+);
 
 // --- Routes go here ---
 app.use("/auth", limiter(10), authRouter);

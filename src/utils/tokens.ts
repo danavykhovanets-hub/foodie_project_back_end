@@ -1,9 +1,10 @@
 import type { Response } from "express";
+import { randomUUID } from "node:crypto";
 import jwt from "jsonwebtoken";
 
 import prisma from "../../prisma/client.ts";
 
-import { showRequestInfoLog } from "./loggers.ts";
+import { showRequestInfoLog, showRequestWarningLog } from "./loggers.ts";
 
 export const ACCESS_TOKEN_LIFETIME = 15 * 60 * 1000;
 export const REFRESH_TOKEN_LIFETIME = 7 * 24 * 60 * 60 * 1000;
@@ -20,10 +21,15 @@ export const createTokens = async (userId: string) => {
     expiresIn: ACCESS_TOKEN_LIFETIME / 1000,
   });
 
-  const refreshToken = jwt.sign({ type: "refresh" }, JWT_SECRET, {
-    subject: userId,
-    expiresIn: REFRESH_TOKEN_LIFETIME / 1000,
-  });
+  // Two tokes created the same second will be identical. To prevent this we use jti part.
+  const refreshToken = jwt.sign(
+    { type: "refresh", jti: randomUUID() },
+    JWT_SECRET,
+    {
+      subject: userId,
+      expiresIn: REFRESH_TOKEN_LIFETIME / 1000,
+    },
+  );
 
   await prisma.refreshToken.upsert({
     where: {
@@ -42,13 +48,58 @@ export const createTokens = async (userId: string) => {
   return { accessToken, refreshToken };
 };
 
+export const verifyToken = (token: string, type = "refresh") => {
+  try {
+    const payload = jwt.verify(token, JWT_SECRET);
+
+    if (typeof payload === "string" || !payload.sub) {
+      showRequestWarningLog("Token payload must contain sub");
+      throw new Error("Invalid token");
+    }
+
+    if (!payload.type || payload.type !== type) {
+      showRequestWarningLog("Invalid token type", undefined, undefined, {
+        expectedType: type,
+        tokenType: payload.type,
+      });
+      throw new Error("Invalid token");
+    }
+
+    if (!payload.jti || typeof payload.jti !== "string") {
+      throw new Error("Invalid token");
+    }
+
+    return {
+      data: payload,
+      error: null,
+    };
+  } catch (error) {
+    return {
+      error: error instanceof Error ? error : new Error("Invalid token"),
+      data: null,
+    };
+  }
+};
+
+const refreshCookieOptions = {
+  httpOnly: true,
+  secure: process.env.NODE_ENV === "production",
+  sameSite:
+    process.env.NODE_ENV === "production"
+      ? ("none" as const)
+      : ("strict" as const),
+};
+
 export const setRefreshTokenCookie = (res: Response, refreshToken: string) => {
   res.cookie("refreshToken", refreshToken, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: process.env.NODE_ENV === "production" ? "none" : "strict",
+    ...refreshCookieOptions,
     maxAge: REFRESH_TOKEN_LIFETIME,
   });
 
   showRequestInfoLog("Refresh cookie updated.");
+};
+
+export const clearRefreshTokenCookie = (res: Response) => {
+  res.clearCookie("refreshToken", refreshCookieOptions);
+  showRequestInfoLog("Refresh cookie removed.");
 };

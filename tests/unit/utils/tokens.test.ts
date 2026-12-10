@@ -1,4 +1,5 @@
 import type { Response } from "express";
+import { randomUUID } from "node:crypto";
 import jwt, { type JwtPayload } from "jsonwebtoken";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -101,6 +102,131 @@ describe("Token utilities", () => {
     });
   });
 
+  describe("verifyToken", () => {
+    it("should return the payload for a valid refresh token", async () => {
+      const { verifyToken } = await import("../../../src/utils/tokens.ts");
+
+      const userId = "test-user-id";
+      const jti = randomUUID();
+      const token = jwt.sign({ sub: userId, type: "refresh", jti }, JWT_SECRET);
+      const result = verifyToken(token);
+
+      expect(result).toEqual({
+        data: expect.objectContaining({
+          sub: userId,
+          type: "refresh",
+        }),
+        error: null,
+      });
+    });
+
+    it("should verify a token with a specified type", async () => {
+      const { verifyToken } = await import("../../../src/utils/tokens.ts");
+
+      const token = jwt.sign(
+        { sub: "test-user-id", type: "access", jti: randomUUID() },
+        JWT_SECRET,
+      );
+
+      const result = verifyToken(token, "access");
+
+      expect(result.data).toMatchObject({
+        sub: "test-user-id",
+        type: "access",
+      });
+      expect(result.error).toBeNull();
+    });
+
+    it("should return an error for an invalid JWT", async () => {
+      const { verifyToken } = await import("../../../src/utils/tokens.ts");
+
+      const result = verifyToken("invalid-token");
+
+      expect(result.data).toBeNull();
+      expect(result.error).toBeInstanceOf(Error);
+    });
+
+    it("should return an error for a token signed with a different secret", async () => {
+      const { verifyToken } = await import("../../../src/utils/tokens.ts");
+
+      const token = jwt.sign(
+        { sub: "test-user-id", type: "refresh" },
+        "different-secret",
+      );
+
+      const result = verifyToken(token);
+
+      expect(result.data).toBeNull();
+      expect(result.error).toBeInstanceOf(Error);
+    });
+
+    it("should reject a string payload", async () => {
+      const { verifyToken } = await import("../../../src/utils/tokens.ts");
+
+      const token = jwt.sign("invalid-payload", JWT_SECRET);
+      const result = verifyToken(token);
+
+      expect(result.data).toBeNull();
+      expect(result.error).toMatchObject({
+        message: "Invalid token",
+      });
+    });
+
+    it("should reject a payload without sub", async () => {
+      const { verifyToken } = await import("../../../src/utils/tokens.ts");
+
+      const token = jwt.sign({ type: "refresh" }, JWT_SECRET);
+
+      const result = verifyToken(token);
+
+      expect(result.data).toBeNull();
+      expect(result.error).toMatchObject({
+        message: "Invalid token",
+      });
+    });
+
+    it("should reject a payload without type", async () => {
+      const { verifyToken } = await import("../../../src/utils/tokens.ts");
+
+      const token = jwt.sign({ sub: "test-user-id" }, JWT_SECRET);
+      const result = verifyToken(token);
+
+      expect(result.data).toBeNull();
+      expect(result.error).toMatchObject({
+        message: "Invalid token",
+      });
+    });
+
+    it("should reject a token with an unexpected type", async () => {
+      const { verifyToken } = await import("../../../src/utils/tokens.ts");
+
+      const token = jwt.sign(
+        { sub: "test-user-id", type: "access" },
+        JWT_SECRET,
+      );
+
+      const result = verifyToken(token);
+
+      expect(result.data).toBeNull();
+      expect(result.error).toMatchObject({
+        message: "Invalid token",
+      });
+    });
+
+    it("should reject a payload with an empty sub", async () => {
+      const { verifyToken } = await import("../../../src/utils/tokens.ts");
+
+      const token = jwt.sign({ sub: "", type: "refresh" }, JWT_SECRET);
+
+      const result = verifyToken(token);
+
+      expect(result.data).toBeNull();
+      expect(result.error).toMatchObject({
+        message: "Invalid token",
+      });
+    });
+  });
+
   describe("setRefreshTokenCookie", () => {
     it("should set the refresh token cookie with correct options", async () => {
       const { setRefreshTokenCookie, REFRESH_TOKEN_LIFETIME } =
@@ -142,6 +268,50 @@ describe("Token utilities", () => {
         expect.objectContaining({
           secure: true,
           httpOnly: true,
+        }),
+      );
+    });
+  });
+
+  describe("clearRefreshTokenCookie", () => {
+    it("should clear the refresh token cookie with correct options", async () => {
+      const { clearRefreshTokenCookie } =
+        await import("../../../src/utils/tokens.ts");
+
+      const clearCookieMock = vi.fn();
+      const res = {
+        clearCookie: clearCookieMock,
+      } as unknown as Response;
+
+      clearRefreshTokenCookie(res);
+
+      expect(clearCookieMock).toHaveBeenCalledOnce();
+      expect(clearCookieMock).toHaveBeenCalledWith("refreshToken", {
+        httpOnly: true,
+        secure: false,
+        sameSite: "strict",
+      });
+    });
+
+    it("should use secure cookie options in production", async () => {
+      vi.stubEnv("NODE_ENV", "production");
+
+      const { clearRefreshTokenCookie } =
+        await import("../../../src/utils/tokens.ts");
+
+      const clearCookieMock = vi.fn();
+      const res = {
+        clearCookie: clearCookieMock,
+      } as unknown as Response;
+
+      clearRefreshTokenCookie(res);
+
+      expect(clearCookieMock).toHaveBeenCalledWith(
+        "refreshToken",
+        expect.objectContaining({
+          httpOnly: true,
+          secure: true,
+          sameSite: "none",
         }),
       );
     });
