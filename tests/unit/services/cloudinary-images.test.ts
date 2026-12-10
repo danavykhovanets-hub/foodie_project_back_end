@@ -1,3 +1,4 @@
+import { v2 as cloudinary } from "cloudinary";
 import { describe, expect, it, vi } from "vitest";
 
 import { createCloudinaryImageService } from "../../../src/services/cloudinary-images.ts";
@@ -14,7 +15,10 @@ function setupService() {
     }),
     destroy: vi.fn(async (_id: string, _options: { resource_type: "image"; invalidate: boolean }) => ({ result: "ok" })),
   };
-  return { ...createCloudinaryImageService(uploader, logger), uploader, logger };
+  const url = vi.fn<typeof cloudinary.url>((publicId, options) =>
+    cloudinary.url(publicId, Object.assign({ cloud_name: "test", analytics: false }, options)),
+  );
+  return { ...createCloudinaryImageService({ uploader, url }, logger), uploader, url, logger };
 }
 
 describe("Cloudinary image service", () => {
@@ -26,6 +30,51 @@ describe("Cloudinary image service", () => {
     });
     expect(uploader.upload).toHaveBeenCalledWith(thumb.path, { resource_type: "image" });
     expect(logger.info).toHaveBeenCalledOnce();
+  });
+
+  it("uploads one recipe photo and derives its preview from the same public ID", async () => {
+    const { saveRecipeImage, uploader, url } = setupService();
+    const images = await saveRecipeImage(thumb, async (images) => images);
+
+    expect(uploader.upload).toHaveBeenCalledOnce();
+    expect(url).toHaveBeenCalledExactlyOnceWith("foodies/thumb", {
+      secure: true,
+      crop: "limit",
+      width: 960,
+      fetch_format: "auto",
+      quality: "auto",
+    });
+    expect(images).toEqual({
+      thumb: "https://example.test/thumb",
+      thumbPublicId: "foodies/thumb",
+      preview: "https://res.cloudinary.com/test/image/upload/c_limit,f_auto,q_auto,w_960/v1/foodies/thumb",
+    });
+  });
+
+  it("deletes the single recipe photo if saving fails", async () => {
+    const { saveRecipeImage, uploader } = setupService();
+    const failure = new Error("Write failed");
+
+    await expect(saveRecipeImage(thumb, async () => {
+      throw failure;
+    })).rejects.toBe(failure);
+
+    expect(uploader.destroy).toHaveBeenCalledExactlyOnceWith("foodies/thumb", {
+      resource_type: "image",
+      invalidate: true,
+    });
+  });
+
+  it("deletes the recipe photo if generating the preview URL fails", async () => {
+    const { saveRecipeImage, uploader, url } = setupService();
+    const failure = new Error("Cannot generate preview URL");
+    url.mockImplementationOnce(() => { throw failure; });
+    const save = vi.fn();
+
+    await expect(saveRecipeImage(thumb, save)).rejects.toBe(failure);
+
+    expect(save).not.toHaveBeenCalled();
+    expect(uploader.destroy).toHaveBeenCalledExactlyOnceWith("foodies/thumb", expect.any(Object));
   });
 
   it("accepts an already missing image when deleting", async () => {

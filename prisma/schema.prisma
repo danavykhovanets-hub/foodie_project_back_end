@@ -80,7 +80,9 @@ model Recipe {
   thumb           String?
   // Cloudinary public IDs are absent for seeded images stored outside Cloudinary.
   thumbPublicId   String?
+  // New previews are transformed URLs for the photo stored in thumb.
   preview         String?
+  // Legacy preview assets keep their own ID so they can still be cleaned up on recipe deletion.
   previewPublicId String?
   // Cooking time in minutes
   time            Int?

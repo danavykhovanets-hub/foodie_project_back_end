@@ -125,6 +125,6 @@ export function createImageUploadMiddleware({
 
   return {
     uploadAvatar: requireImages(["avatar"], 0),
-    uploadRecipeImages: requireImages(["thumb", "preview"], maxRecipeTextFields),
+    uploadRecipeImage: requireImages(["thumb"], maxRecipeTextFields),
   };
 }

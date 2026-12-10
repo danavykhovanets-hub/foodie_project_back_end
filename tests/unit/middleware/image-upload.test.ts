@@ -37,7 +37,7 @@ describe("image upload middleware", () => {
     directory = await mkdtemp(join(tmpdir(), "foodies-test-"));
     logger = createLogger();
     stagedAvatar = undefined;
-    const { uploadAvatar, uploadRecipeImages } = createImageUploadMiddleware({
+    const { uploadAvatar, uploadRecipeImage } = createImageUploadMiddleware({
       logger,
       maxFileSize,
       uploadDirectory: directory,
@@ -54,7 +54,7 @@ describe("image upload middleware", () => {
       const files = req.files as Record<string, Express.Multer.File[]>;
       stagedAvatar = files.avatar[0];
     });
-    app.post("/recipes", uploadRecipeImages, (req, res) => {
+    app.post("/recipes", uploadRecipeImage, (req, res) => {
       res.json({ fields: Object.keys(req.files ?? {}), title: req.body.title });
     });
     app.post("/fails-after-upload", uploadAvatar, () => {
@@ -85,11 +85,10 @@ describe("image upload middleware", () => {
     });
   });
 
-  it("accepts JPEG and WebP recipe images alongside text fields", async () => {
+  it.each(formats)("accepts one $contentType recipe image alongside text fields", async ({ data, ...attachment }) => {
     await request(app).post("/recipes").field("title", "Soup")
-      .attach("thumb", jpeg, { filename: "thumb.jpg", contentType: "image/jpeg" })
-      .attach("preview", webp, { filename: "preview.webp", contentType: "image/webp" })
-      .expect(200, { fields: ["thumb", "preview"], title: "Soup" });
+      .attach("thumb", data, attachment)
+      .expect(200, { fields: ["thumb"], title: "Soup" });
   });
 
   it("removes staged files when a client disconnects before the handler responds", async () => {
@@ -131,9 +130,15 @@ describe("image upload middleware", () => {
     }
   });
 
-  it("rejects a recipe upload with a missing preview", async () => {
-    await request(app).post("/recipes").attach("thumb", png, pngAttachment)
-      .expect(400, { error: 'Missing image "preview"' });
+  it("requires a recipe photo", async () => {
+    await request(app).post("/recipes").field("title", "Soup")
+      .expect(400, { error: 'Missing image "thumb"' });
+  });
+
+  it("rejects a second recipe image in the old preview field", async () => {
+    await request(app).post("/recipes")
+      .attach("thumb", png, pngAttachment).attach("preview", png, pngAttachment)
+      .expect(400, { error: 'Unexpected file field: "preview"' });
   });
 
   it("rejects non-multipart requests", async () => {
@@ -175,20 +180,19 @@ describe("image upload middleware", () => {
     for (let index = 0; index < 65; index++) {
       upload.field(`field-${index}`, "text");
     }
-    await upload.attach("preview", png, pngAttachment)
-      .expect(400, { error: "Too many fields" });
+    await upload.expect(400, { error: "Too many fields" });
   });
 
   it("rejects an oversized recipe text field", async () => {
     await request(app).post("/recipes").attach("thumb", png, pngAttachment)
-      .field("ingredients", "a".repeat(32 * 1024 + 1)).attach("preview", png, pngAttachment)
+      .field("ingredients", "a".repeat(32 * 1024 + 1))
       .expect(400, { error: 'Field value too long: "ingredients"' });
   });
 
-  it("rejects oversized files and removes earlier files in the same request", async () => {
-    await request(app).post("/recipes").attach("thumb", png, pngAttachment)
-      .attach("preview", Buffer.alloc(maxFileSize + 1), pngAttachment)
-      .expect(400, { error: 'Image "preview" exceeds the 1024-byte limit' });
+  it("rejects an oversized recipe image", async () => {
+    await request(app).post("/recipes")
+      .attach("thumb", Buffer.alloc(maxFileSize + 1), pngAttachment)
+      .expect(400, { error: 'Image "thumb" exceeds the 1024-byte limit' });
   });
 
   it("removes the temporary file when a later middleware fails", async () => {

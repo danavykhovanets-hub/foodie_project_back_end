@@ -13,6 +13,8 @@ cloudinary.config({
   api_secret: process.env.CLOUDINARY_API_SECRET,
 });
 
+export { cloudinary };
+
 export const removeTempFile = async (filePath?: string) => {
   if (!filePath) return;
   try {

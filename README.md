@@ -234,13 +234,13 @@ npx prisma migrate deploy
 ## Завантаження зображень
 
 `createImageUploadMiddleware({ logger })` з `src/middleware/image-upload.ts`
-повертає `uploadAvatar` та `uploadRecipeImages`. У приватному маршруті
+повертає `uploadAvatar` та `uploadRecipeImage`. У приватному маршруті
 підключіть middleware після авторизації та перед валідацією тіла запиту.
 
 | Маршрут | Обов'язкові поля `multipart/form-data` |
 | --- | --- |
 | `PATCH /users/me/avatar` | `avatar` |
-| `POST /recipes` | `thumb`, `preview` |
+| `POST /recipes` | `thumb` |
 
 Кожне поле приймає один файл JPEG, PNG або WebP розміром до 5 МіБ
 та до 16 мегапікселів. Пошкоджені зображення відхиляються з кодом 400.
@@ -253,22 +253,24 @@ Multer зберігає файли
 розриву з'єднання. Завершіть завантаження до Cloudinary до відправлення
 відповіді.
 
-Створіть сервіс через `createCloudinaryImageService(cloudinary.uploader, logger)`
-з налаштованим Cloudinary SDK та логером проєкту.
+Створіть сервіс через `createCloudinaryImageService(cloudinary, logger)`.
+Налаштований клієнт `cloudinary` експортується з `src/services/cloudinary.ts`.
 
-- Для створення рецепта передайте `{ thumb, preview }` у `saveUploadedImages`.
-  У callback збережіть URL і `publicId` кожного зображення разом із рецептом
-  та його інгредієнтами в одній транзакції. Поверніть `{ result: recipe }`
-  після завершення транзакції.
+- Для створення рецепта передайте файл з `req.files.thumb[0]` у
+  `saveRecipeImage`. Сервіс один раз завантажує оригінал і формує HTTPS URL
+  для прев’ю того самого фото з шириною до 960 пікселів. У callback збережіть
+  отримані `thumb`, `thumbPublicId` та `preview` разом із рецептом і
+  його інгредієнтами в одній транзакції. Поверніть створений рецепт.
 - Для оновлення аватарки передайте `{ avatar }` у `saveUploadedImages`.
   Збережіть URL і `publicId` в одному оновленні та поверніть
   `{ result: user, replacedPublicIds: [previousAvatarPublicId] }`.
   При одночасних запитах прочитайте попередній ID в тій самій транзакції,
   яка оновлює аватарку, з блокуванням рядка або серіалізацією та повтором
   транзакції при конфлікті.
-- Для видалення рецепта отримайте `thumbPublicId` та `previewPublicId`
-  видаленого запису. Після завершення транзакції викличте `cleanupImages`
-  з цими ID.
+- Для видалення рецепта передайте `thumbPublicId` і старий `previewPublicId`
+  (якщо він є) у `cleanupImages` після завершення транзакції. Для нових
+  рецептів `previewPublicId` лишається порожнім. Міграція і стовпець
+  зберігаються для баз, де вже є окремі прев’ю, разом з їхніми URL та ID.
 - Сервіс видаляє нові зображення, якщо завантаження або запис у БД
   завершилися помилкою. Помилки видалення після успішного запису
   журналюються. Для записів без `public_id` видалення з Cloudinary
