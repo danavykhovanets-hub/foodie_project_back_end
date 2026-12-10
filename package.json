@@ -13,7 +13,8 @@
     "prisma:migrate": "prisma migrate dev",
     "prisma:generate": "prisma generate",
     "prisma:seed": "tsx prisma/seed.ts",
-    "test:db": "tsx scripts/prepare-test-db.ts"
+    "test:db": "tsx scripts/prepare-test-db.ts",
+    "prisma:deploy": "tsx scripts/deploy-migrations.ts"
   },
   "dependencies": {
     "@asteasolutions/zod-to-openapi": "^8.5.0",

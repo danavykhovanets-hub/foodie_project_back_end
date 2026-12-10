@@ -27,7 +27,7 @@ const run = (command: string, args: string[]) => {
   if (result.status !== 0) process.exit(result.status ?? 1);
 };
 
-run("npx", ["prisma", "migrate", "deploy"]);
+run("npm", ["run", "prisma:deploy"]);
 run("npx", ["tsx", "prisma/seed.ts"]);
 
 console.log("\nTest database is ready. Run: npm test");
