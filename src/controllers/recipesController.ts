@@ -3,7 +3,6 @@ import createHttpError from "http-errors";
 
 import { UNAUTHORIZED_MESSAGE } from "../constants/auth.ts";
 import * as recipesService from "../services/recipesService.ts";
-
 import { showRequestInfoLog, showRequestWarningLog } from "../utils/loggers.ts";
 import type {
   PopularRecipesQuery,
@@ -21,6 +20,7 @@ export const getRecipes = async (req: Request, res: Response) => {
     total: page.pagination.total,
   });
   res.json(page);
+};
 
 export const getPopularRecipes = async (req: Request, res: Response) => {
   const query = req.query as unknown as PopularRecipesQuery;
@@ -72,5 +72,19 @@ export const removeFavorite = async (req: Request, res: Response) => {
   await recipesService.removeFavorite(req.user.id, id);
 
   showRequestInfoLog("Recipe removed from favorites", req, { recipeId: id });
+  res.status(204).send();
+};
+
+export const deleteRecipe = async (req: Request, res: Response) => {
+  if (!req.user) {
+    showRequestWarningLog("Unauthorized request to delete recipe", req);
+    throw createHttpError(401, UNAUTHORIZED_MESSAGE);
+  }
+
+  const { id } = req.params as RecipeIdParams;
+
+  await recipesService.deleteRecipe(id, req.user.id);
+
+  showRequestInfoLog("Recipe deleted", req, { recipeId: id });
   res.status(204).send();
 };

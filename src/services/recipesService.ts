@@ -11,9 +11,15 @@ import type { RecipeDetails } from "../validators/recipesValidator.ts";
   AREA_NOT_FOUND_MESSAGE,
   CATEGORY_NOT_FOUND_MESSAGE,
   INGREDIENT_NOT_FOUND_MESSAGE,
+  RECIPE_FORBIDDEN_MESSAGE,
+  RECIPE_NOT_FOUND_MESSAGE,
 } from "../constants/recipes.ts";
 import { buildPaginationMeta, getSkip } from "../utils/pagination.ts";
-import { getPreviewUrl, getRecipeImageUrl } from "./cloudinary.ts";
+import {
+  deleteFromCloudinary,
+  getPreviewUrl,
+  getRecipeImageUrl,
+} from "./cloudinary.ts";
 import type {
   PopularRecipes,
   PopularRecipesQuery,
@@ -96,8 +102,32 @@ export const removeFavorite = async (userId: string, recipeId: string) => {
   if (count === 0) {
     await assertRecipeExists(recipeId);
     throw createHttpError(404, FAVORITE_NOT_FOUND_MESSAGE);
-  } 
+  }
 };
+
+export const getOwnedRecipe = async (id: string, userId: string) => {
+  const recipe = await prisma.recipe.findUnique({
+    where: { id },
+    select: { id: true, ownerId: true, thumbPublicId: true },
+  });
+
+  if (!recipe) {
+    throw createHttpError(404, RECIPE_NOT_FOUND_MESSAGE);
+  }
+
+  if (recipe.ownerId !== userId) {
+    throw createHttpError(403, RECIPE_FORBIDDEN_MESSAGE);
+  }
+
+  return recipe;
+};
+
+export const deleteRecipe = async (id: string, userId: string) => {
+  const { thumbPublicId } = await getOwnedRecipe(id, userId);
+
+  await prisma.recipe.delete({ where: { id } });
+  await deleteFromCloudinary(thumbPublicId);
+  
 export const recipePreviewSelect = {
   id: true,
   title: true,
