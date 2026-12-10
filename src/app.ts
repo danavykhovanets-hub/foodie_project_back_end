@@ -12,6 +12,7 @@ import { errorHandler, notFoundHandler } from "./middleware/errorHandler.ts";
 import { generateOpenApiDocument } from "./openapi.ts";
 import usersRouter from "./routes/usersRouter.ts";
 import recipesRouter from "./routes/recipesRouter.ts";
+import ingredientsRouter from "./routes/ingredientsRouter.ts";
 
 import { limiter } from "./utils/limiters.ts";
 
@@ -47,7 +48,7 @@ app.use(
       callback(createHttpError(403, "Not allowed by CORS"));
     },
     credentials: true,
-  }),
+  })
 );
 
 // Global rate limit: max 100 requests per IP per 15 minutes on all routes.
@@ -66,6 +67,8 @@ app.use("/auth", limiter(10), authRouter);
 app.use("/users", usersRouter);
 
 app.use("/recipes", recipesRouter);
+
+app.use("/ingredients", ingredientsRouter);
 
 app.use(notFoundHandler);
 app.use(errorHandler);
