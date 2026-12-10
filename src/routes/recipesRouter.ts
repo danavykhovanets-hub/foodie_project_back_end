@@ -9,8 +9,6 @@ import {
   deleteRecipe,
 } from "../controllers/recipesController.ts";
 import authenticate from "../middleware/authenticate.ts";
-import { validateParams } from "../middleware/validate.ts";
-import { recipeIdParamsSchema } from "../validators/recipesValidator.ts";
 import { validateParams, validateQuery } from "../middleware/validate.ts";
 import {
   popularRecipesQuerySchema,

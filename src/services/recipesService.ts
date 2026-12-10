@@ -3,13 +3,10 @@ import createHttpError from "http-errors";
 import prisma from "../../prisma/client.ts";
 import type { Prisma } from "../../generated/prisma/client.ts";
 import {
-  FAVORITE_ALREADY_EXISTS_MESSAGE,
-  FAVORITE_NOT_FOUND_MESSAGE,
-  RECIPE_NOT_FOUND_MESSAGE,
-} from "../constants/recipes.ts";
-import type { RecipeDetails } from "../validators/recipesValidator.ts";
   AREA_NOT_FOUND_MESSAGE,
   CATEGORY_NOT_FOUND_MESSAGE,
+  FAVORITE_ALREADY_EXISTS_MESSAGE,
+  FAVORITE_NOT_FOUND_MESSAGE,
   INGREDIENT_NOT_FOUND_MESSAGE,
   RECIPE_FORBIDDEN_MESSAGE,
   RECIPE_NOT_FOUND_MESSAGE,
@@ -127,7 +124,8 @@ export const deleteRecipe = async (id: string, userId: string) => {
 
   await prisma.recipe.delete({ where: { id } });
   await deleteFromCloudinary(thumbPublicId);
-  
+};
+
 export const recipePreviewSelect = {
   id: true,
   title: true,
