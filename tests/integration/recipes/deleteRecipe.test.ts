@@ -62,13 +62,17 @@ const removeTestData = async () => {
   await prisma.user.deleteMany({ where: { email: { in: TEST_EMAILS } } });
 };
 
-const createRecipe = (thumbPublicId: string | null = null) =>
+const createRecipe = (
+  thumbPublicId: string | null = null,
+  previewPublicId: string | null = null,
+) =>
   prisma.recipe.create({
     data: {
       title: "Recipe to delete",
       instructions: "Cook it",
       thumb: thumbPublicId ? "https://example.com/del.jpg" : null,
       thumbPublicId,
+      previewPublicId,
       ownerId,
       categoryId,
       ingredients: { create: [{ ingredientId, measure: "1 cup" }] },
@@ -131,6 +135,18 @@ describe("DELETE /recipes/:id", () => {
     expect(ingredientsCount).toBe(0);
     expect(favoritesCount).toBe(0);
     expect(deleteFromCloudinary).toHaveBeenCalledExactlyOnceWith(publicId);
+  });
+
+  it("deletes the separately uploaded preview for a legacy recipe", async () => {
+    const thumbPublicId = `foodies/recipes/thumb-${randomUUID()}`;
+    const previewPublicId = `foodies/recipes/preview-${randomUUID()}`;
+    const recipe = await createRecipe(thumbPublicId, previewPublicId);
+
+    await request(app).delete(`/recipes/${recipe.id}`).expect(204);
+
+    expect(deleteFromCloudinary).toHaveBeenCalledTimes(2);
+    expect(deleteFromCloudinary).toHaveBeenCalledWith(thumbPublicId);
+    expect(deleteFromCloudinary).toHaveBeenCalledWith(previewPublicId);
   });
 
   it("deletes a recipe without a Cloudinary photo", async () => {

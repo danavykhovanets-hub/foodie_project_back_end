@@ -73,17 +73,19 @@ model Testimonial {
 }
 
 model Recipe {
-  id            String  @id @default(cuid())
-  title         String
-  description   String?
-  instructions  String
-  thumb         String?
-  // Cloudinary public_id of the uploaded photo: needed to delete it with the recipe.
-  // Seeded recipes have none (their images are not stored in our Cloudinary).
-  thumbPublicId String?
-  preview       String?
+  id              String  @id @default(cuid())
+  title           String
+  description     String?
+  instructions    String
+  thumb           String?
+  // Cloudinary public IDs are absent for seeded images stored outside Cloudinary.
+  thumbPublicId   String?
+  // New previews are transformed URLs for the photo stored in thumb.
+  preview         String?
+  // Legacy preview assets keep their own ID so they can still be cleaned up on recipe deletion.
+  previewPublicId String?
   // Cooking time in minutes
-  time          Int?
+  time            Int?
 
   categoryId String
   category   Category @relation(fields: [categoryId], references: [id])

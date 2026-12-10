@@ -1,6 +1,6 @@
 import multer from "multer";
 import type { NextFunction, Request, Response } from "express";
-import { showRequestErrorLog } from "../utils/loggers.ts";
+import { showRequestErrorLog, showRequestWarningLog } from "../utils/loggers.ts";
 
 // 404 for any route that does not exist. Must be registered after all routes.
 export const notFoundHandler = (_req: Request, res: Response) => {
@@ -32,12 +32,12 @@ export const errorHandler = (
         ? "File is too large (max 5 MB)"
         : `Upload error: ${err.message}`;
 
-    showRequestErrorLog(message, req);
+    showRequestWarningLog(message, req);
     return res.status(400).json({ error: message });
   }
 
   if (err.status && err.status >= 400 && err.status < 500) {
-    showRequestErrorLog(err.message, req);
+    showRequestWarningLog(err.message, req);
     return res.status(err.status).json({ error: err.message });
   }
 

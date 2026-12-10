@@ -13,6 +13,8 @@ cloudinary.config({
   api_secret: process.env.CLOUDINARY_API_SECRET,
 });
 
+export { cloudinary };
+
 export const removeTempFile = async (filePath?: string) => {
   if (!filePath) return;
   try {
@@ -97,14 +99,15 @@ const RECIPE_IMAGE_WIDTH = 1408;
 
 // Builds a transformed image URL on the fly (no network request).
 // Seeded recipes have no publicId: their original thumb is used as is.
-const getTransformedUrl = (
-  thumb: string | null,
+const getTransformedUrl = <Thumb extends string | null>(
+  thumb: Thumb,
   thumbPublicId: string | null,
   transformation: { width: number; height?: number; crop: "fill" | "limit" },
-): string | null => {
+  client: Pick<typeof cloudinary, "url"> = cloudinary,
+): string | Thumb => {
   if (!thumbPublicId) return thumb;
 
-  return cloudinary.url(thumbPublicId, {
+  return client.url(thumbPublicId, {
     secure: true,
     fetch_format: "auto",
     quality: "auto",
@@ -112,15 +115,16 @@ const getTransformedUrl = (
   });
 };
 
-export const getPreviewUrl = (
-  thumb: string | null,
+export const getPreviewUrl = <Thumb extends string | null>(
+  thumb: Thumb,
   thumbPublicId: string | null,
+  client?: Pick<typeof cloudinary, "url">,
 ) =>
   getTransformedUrl(thumb, thumbPublicId, {
     width: PREVIEW_WIDTH,
     height: PREVIEW_HEIGHT,
     crop: "fill",
-  });
+  }, client);
 
 // "limit" only scales large photos down and keeps the aspect ratio, so the dish is never cropped.
 export const getRecipeImageUrl = (
