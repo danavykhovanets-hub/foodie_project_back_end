@@ -62,10 +62,9 @@ export const recipePreviewSelect = {
   owner: { select: { id: true, name: true, avatar: true } },
 } satisfies Prisma.RecipeSelect;
 
-type RecipePreviewRow = Omit<RecipePreview, "preview"> & {
-  thumb: string | null;
-  thumbPublicId: string | null;
-};
+type RecipePreviewRow = Prisma.RecipeGetPayload<{
+  select: typeof recipePreviewSelect;
+}>;
 
 export const toRecipePreview = (row: RecipePreviewRow): RecipePreview => ({
   id: row.id,
