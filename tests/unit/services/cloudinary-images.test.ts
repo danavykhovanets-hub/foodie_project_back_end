@@ -39,15 +39,16 @@ describe("Cloudinary image service", () => {
     expect(uploader.upload).toHaveBeenCalledOnce();
     expect(url).toHaveBeenCalledExactlyOnceWith("foodies/thumb", {
       secure: true,
-      crop: "limit",
-      width: 960,
+      crop: "fill",
+      width: 686,
+      height: 550,
       fetch_format: "auto",
       quality: "auto",
     });
     expect(images).toEqual({
       thumb: "https://example.test/thumb",
       thumbPublicId: "foodies/thumb",
-      preview: "https://res.cloudinary.com/test/image/upload/c_limit,f_auto,q_auto,w_960/v1/foodies/thumb",
+      preview: "https://res.cloudinary.com/test/image/upload/c_fill,f_auto,h_550,q_auto,w_686/v1/foodies/thumb",
     });
   });
 

@@ -1,6 +1,8 @@
 import type { v2 as Cloudinary } from "cloudinary";
 import type { Logger } from "pino";
 
+import { getPreviewUrl } from "./cloudinary.ts";
+
 interface ImageUploader {
   upload(path: string, options: { resource_type: "image" }): Promise<{
     secure_url: string;
@@ -87,13 +89,7 @@ export function createCloudinaryImageService(
     save: (images: RecipeImages) => Promise<Result>,
   ): Promise<Result> {
     return saveUploadedImages({ thumb: file }, async ({ thumb }) => {
-      const preview = cloudinary.url(thumb.publicId, {
-        secure: true,
-        crop: "limit",
-        width: 960,
-        fetch_format: "auto",
-        quality: "auto",
-      });
+      const preview = getPreviewUrl(thumb.url, thumb.publicId, cloudinary);
       const result = await save({ thumb: thumb.url, thumbPublicId: thumb.publicId, preview });
       return { result };
     });

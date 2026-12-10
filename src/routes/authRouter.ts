@@ -4,7 +4,7 @@ import authenticate from "../middleware/authenticate.ts";
 import { validateBody } from "../middleware/validate.ts";
 import { uploadImage } from "../middleware/upload.ts";
 
-import { registerSchema } from "../validators/authValidator.ts";
+import { registerSchema, loginSchema } from "../validators/authValidator.ts";
 
 import {
   register,
@@ -22,7 +22,7 @@ authRouter.post(
   register,
 );
 
-authRouter.post("/login", login);
+authRouter.post("/login", validateBody(loginSchema), login);
 
 authRouter.post("/refresh", refresh);
 

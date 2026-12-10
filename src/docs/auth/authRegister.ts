@@ -10,7 +10,7 @@ import {
 
 import { registerSchema } from "../../validators/authValidator.ts";
 
-export const registerResponseSchema = z.object({
+const registerResponseSchema = z.object({
   user: z
     .object({
       id: z.string().openapi({
@@ -40,7 +40,7 @@ export const registerResponseSchema = z.object({
 });
 
 const RegisterSchema = registry.register("User Register Data", registerSchema);
-const UserSchema = registry.register(
+export const UserSchema = registry.register(
   "User Response Details",
   registerResponseSchema,
 );
@@ -50,6 +50,8 @@ registry.registerPath({
   path: "/auth/register",
   tags: ["Auth"],
   summary: "Register a new user",
+  description:
+    "Registers a new user account with the provided name, email, password, and optional avatar. Returns user data and access token. The refresh token is set in an httpOnly cookie.",
   request: {
     body: showContent(RegisterSchema, "multipart/form-data"),
   },
