@@ -86,3 +86,25 @@ export const deleteFromCloudinary = async (publicId?: string | null) => {
     );
   }
 };
+
+// TODO(design): take the recipe card image size from the mockup.
+const PREVIEW_WIDTH = 400;
+const PREVIEW_HEIGHT = 400;
+
+// Builds the card image URL on the fly (no network request).
+// Seeded recipes have no publicId: their original thumb is used as is.
+export const getPreviewUrl = (
+  thumb: string | null,
+  thumbPublicId: string | null,
+): string | null => {
+  if (!thumbPublicId) return thumb;
+
+  return cloudinary.url(thumbPublicId, {
+    secure: true,
+    width: PREVIEW_WIDTH,
+    height: PREVIEW_HEIGHT,
+    crop: "fill",
+    fetch_format: "auto",
+    quality: "auto",
+  });
+};
