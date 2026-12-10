@@ -16,8 +16,10 @@ import {
   deleteFromCloudinary,
   getPreviewUrl,
   getRecipeImageUrl,
+  uploadToCloudinary,
 } from "./cloudinary.ts";
 import type {
+  CreateRecipeInput,
   PopularRecipes,
   PopularRecipesQuery,
   RecipeDetails,
@@ -45,6 +47,24 @@ const recipeDetailsSelect = {
   },
 } satisfies Prisma.RecipeSelect;
 
+type RecipeDetailsRow = Prisma.RecipeGetPayload<{
+  select: typeof recipeDetailsSelect;
+}>;
+
+const toRecipeDetails = ({
+  ingredients,
+  thumb,
+  thumbPublicId,
+  ...rest
+}: RecipeDetailsRow): RecipeDetails => ({
+  ...rest,
+  thumb: getRecipeImageUrl(thumb, thumbPublicId),
+  ingredients: ingredients.map(({ measure, ingredient }) => ({
+    ...ingredient,
+    measure,
+  })),
+});
+
 export const getRecipeById = async (
   id: string,
 ): Promise<RecipeDetails | null> => {
@@ -53,18 +73,7 @@ export const getRecipeById = async (
     select: recipeDetailsSelect,
   });
 
-  if (!recipe) return null;
-
-  const { ingredients, thumb, thumbPublicId, ...rest } = recipe;
-
-  return {
-    ...rest,
-    thumb: getRecipeImageUrl(thumb, thumbPublicId),
-    ingredients: ingredients.map(({ measure, ingredient }) => ({
-      ...ingredient,
-      measure,
-    })),
-  };
+  return recipe && toRecipeDetails(recipe);
 };
 
 const assertRecipeExists = async (id: string) => {
@@ -173,6 +182,62 @@ const assertFiltersExist = async ({
   }
   if (ingredientId && !ingredient) {
     throw createHttpError(400, INGREDIENT_NOT_FOUND_MESSAGE);
+  }
+};
+
+const assertIngredientsExist = async (ids: string[]) => {
+  const found = await prisma.ingredient.findMany({
+    where: { id: { in: ids } },
+    select: exists,
+  });
+
+  if (found.length === ids.length) return;
+
+  const foundIds = new Set(found.map(({ id }) => id));
+  const missing = ids.filter((id) => !foundIds.has(id));
+
+  throw createHttpError(
+    400,
+    `${INGREDIENT_NOT_FOUND_MESSAGE}: ${missing.join(", ")}`,
+  );
+};
+
+export const createRecipe = async (
+  ownerId: string,
+  { ingredients, ...fields }: CreateRecipeInput,
+  filePath?: string,
+): Promise<RecipeDetails> => {
+  await Promise.all([
+    assertFiltersExist({
+      categoryId: fields.categoryId,
+      areaId: fields.areaId,
+    }),
+    assertIngredientsExist(ingredients.map(({ id }) => id)),
+  ]);
+
+  const image = filePath ? await uploadToCloudinary(filePath, "recipes") : null;
+
+  try {
+    const recipe = await prisma.recipe.create({
+      data: {
+        ...fields,
+        ownerId,
+        thumb: image?.url ?? null,
+        thumbPublicId: image?.publicId ?? null,
+        ingredients: {
+          create: ingredients.map(({ id, measure }) => ({
+            ingredientId: id,
+            measure,
+          })),
+        },
+      },
+      select: recipeDetailsSelect,
+    });
+
+    return toRecipeDetails(recipe);
+  } catch (error) {
+    if (image) await deleteFromCloudinary(image.publicId);
+    throw error;
   }
 };
 

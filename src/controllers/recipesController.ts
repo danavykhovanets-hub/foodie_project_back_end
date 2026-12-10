@@ -2,9 +2,11 @@ import type { Request, Response } from "express";
 import createHttpError from "http-errors";
 
 import { UNAUTHORIZED_MESSAGE } from "../constants/auth.ts";
+import { RECIPE_NOT_FOUND_MESSAGE } from "../constants/recipes.ts";
 import * as recipesService from "../services/recipesService.ts";
 import { showRequestInfoLog, showRequestWarningLog } from "../utils/loggers.ts";
 import type {
+  CreateRecipeInput,
   PopularRecipesQuery,
   RecipeIdParams,
   RecipesQuery,
@@ -40,11 +42,27 @@ export const getRecipeById = async (req: Request, res: Response) => {
   const recipe = await recipesService.getRecipeById(id);
 
   if (!recipe) {
-    throw createHttpError(404, "Recipe not found");
+    throw createHttpError(404, RECIPE_NOT_FOUND_MESSAGE);
   }
 
   showRequestInfoLog("Recipe fetched", req, { recipeId: id });
   res.json(recipe);
+};
+
+export const createRecipe = async (req: Request, res: Response) => {
+  if (!req.user) {
+    showRequestWarningLog("Unauthorized request to create recipe", req);
+    throw createHttpError(401, UNAUTHORIZED_MESSAGE);
+  }
+
+  const recipe = await recipesService.createRecipe(
+    req.user.id,
+    req.body as CreateRecipeInput,
+    req.file?.path,
+  );
+
+  showRequestInfoLog("Recipe created", req, { recipeId: recipe.id });
+  res.status(201).json(recipe);
 };
 
 export const addFavorite = async (req: Request, res: Response) => {
