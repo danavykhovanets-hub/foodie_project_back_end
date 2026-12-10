@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  popularRecipesQuerySchema,
   recipeIdParamsSchema,
   recipesQuerySchema,
 } from "../../../src/validators/recipesValidator.ts";
@@ -75,5 +76,24 @@ describe("recipesQuerySchema", () => {
 
     expect(result.success).toBe(false);
     expect(result.error?.issues[0].path).toEqual([field]);
+  });
+});
+
+describe("popularRecipesQuerySchema", () => {
+  it.each([
+    ["absent", {}],
+    ["empty", { limit: "" }],
+  ])("defaults limit to 4 when %s", (_label, query) => {
+    expect(popularRecipesQuerySchema.parse(query)).toEqual({ limit: 4 });
+  });
+
+  it.each(["1", "12"])("accepts limit=%s", (limit) => {
+    expect(popularRecipesQuerySchema.parse({ limit })).toEqual({
+      limit: Number(limit),
+    });
+  });
+
+  it.each(["0", "13", "1.5", "abc"])("rejects limit=%s", (limit) => {
+    expect(popularRecipesQuerySchema.safeParse({ limit }).success).toBe(false);
   });
 });

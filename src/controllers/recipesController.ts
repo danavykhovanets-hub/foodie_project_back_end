@@ -4,13 +4,10 @@ import createHttpError from "http-errors";
 import * as recipesService from "../services/recipesService.ts";
 import { showRequestInfoLog } from "../utils/loggers.ts";
 import type {
+  PopularRecipesQuery,
   RecipeIdParams,
   RecipesQuery,
 } from "../validators/recipesValidator.ts";
-
-const sendNotImplemented = (res: Response) => {
-  res.status(501).json({ error: "Not implemented" });
-};
 
 export const getRecipes = async (req: Request, res: Response) => {
   const query = req.query as unknown as RecipesQuery;
@@ -24,8 +21,16 @@ export const getRecipes = async (req: Request, res: Response) => {
   res.json(page);
 };
 
-export const getPopularRecipes = async (_req: Request, res: Response) => {
-  sendNotImplemented(res);
+export const getPopularRecipes = async (req: Request, res: Response) => {
+  const query = req.query as unknown as PopularRecipesQuery;
+
+  const popular = await recipesService.findPopularRecipes(query);
+
+  showRequestInfoLog("Popular recipes fetched", req, {
+    ...query,
+    count: popular.data.length,
+  });
+  res.json(popular);
 };
 
 export const getRecipeById = async (req: Request, res: Response) => {
