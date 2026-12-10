@@ -20,6 +20,8 @@ const validate = (source: Source, schema: z.ZodType) => {
       const result = schema.safeParse(req[source]);
 
       if (!result.success) {
+        // TODO: log validation failures (warn level) via the shared logger once it is added.
+        // Log only field names, method and path, never values (passwords, tokens).
         return res.status(400).json({
           error: "Validation failed",
           details: formatIssues(result.error, source),
