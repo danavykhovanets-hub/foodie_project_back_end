@@ -73,6 +73,9 @@ export const recipeDetailsSchema = z.object({
 
 export type RecipeDetails = z.infer<typeof recipeDetailsSchema>;
 
+export const favoriteResponseSchema = z.object({
+  recipeId: z.string().openapi({ example: "6462a8f74c3d0ddd28897fcd" }),
+});
 export const recipePreviewSchema = z
   .object({
     id: z.string(),

@@ -4,6 +4,8 @@ import {
   getRecipes,
   getPopularRecipes,
   getRecipeById,
+  addFavorite,
+  removeFavorite,
   deleteRecipe,
 } from "../controllers/recipesController.ts";
 import authenticate from "../middleware/authenticate.ts";
@@ -23,6 +25,18 @@ recipesRouter.get(
   getPopularRecipes,
 );
 recipesRouter.get("/:id", validateParams(recipeIdParamsSchema), getRecipeById);
+recipesRouter.post(
+  "/:id/favorite",
+  authenticate,
+  validateParams(recipeIdParamsSchema),
+  addFavorite,
+);
+recipesRouter.delete(
+  "/:id/favorite",
+  authenticate,
+  validateParams(recipeIdParamsSchema),
+  removeFavorite,
+);
 recipesRouter.delete(
   "/:id",
   authenticate,
