@@ -2,7 +2,11 @@ import createHttpError from "http-errors";
 
 import prisma from "../../prisma/client.ts";
 import type { Prisma } from "../../generated/prisma/client.ts";
-import { INGREDIENT_NOT_FOUND_MESSAGE } from "../constants/recipes.ts";
+import {
+  AREA_NOT_FOUND_MESSAGE,
+  CATEGORY_NOT_FOUND_MESSAGE,
+  INGREDIENT_NOT_FOUND_MESSAGE,
+} from "../constants/recipes.ts";
 import { buildPaginationMeta, getSkip } from "../utils/pagination.ts";
 import { getPreviewUrl, getRecipeImageUrl } from "./cloudinary.ts";
 import type {
@@ -74,6 +78,35 @@ export const toRecipePreview = (row: RecipePreviewRow): RecipePreview => ({
   owner: row.owner,
 });
 
+const exists = { id: true } as const;
+
+const assertFiltersExist = async ({
+  categoryId,
+  areaId,
+  ingredientId,
+}: Pick<RecipesQuery, "categoryId" | "areaId" | "ingredientId">) => {
+  const [category, area, ingredient] = await Promise.all([
+    categoryId &&
+      prisma.category.findUnique({ where: { id: categoryId }, select: exists }),
+    areaId && prisma.area.findUnique({ where: { id: areaId }, select: exists }),
+    ingredientId &&
+      prisma.ingredient.findUnique({
+        where: { id: ingredientId },
+        select: exists,
+      }),
+  ]);
+
+  if (categoryId && !category) {
+    throw createHttpError(400, CATEGORY_NOT_FOUND_MESSAGE);
+  }
+  if (areaId && !area) {
+    throw createHttpError(400, AREA_NOT_FOUND_MESSAGE);
+  }
+  if (ingredientId && !ingredient) {
+    throw createHttpError(400, INGREDIENT_NOT_FOUND_MESSAGE);
+  }
+};
+
 export const findRecipes = async ({
   categoryId,
   areaId,
@@ -98,16 +131,9 @@ export const findRecipes = async ({
     }),
   ]);
 
-  // Any match proves the ingredient exists, so the lookup runs only for empty results.
-  if (ingredientId && total === 0) {
-    const ingredient = await prisma.ingredient.findUnique({
-      where: { id: ingredientId },
-      select: { id: true },
-    });
-
-    if (!ingredient) {
-      throw createHttpError(400, INGREDIENT_NOT_FOUND_MESSAGE);
-    }
+  // Any match proves every filter exists, so the lookups run only for empty results.
+  if (total === 0) {
+    await assertFiltersExist({ categoryId, areaId, ingredientId });
   }
 
   return {
