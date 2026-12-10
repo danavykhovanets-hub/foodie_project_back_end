@@ -4,6 +4,7 @@ import {
   registerUser,
   loginUser,
   refreshUserTokens,
+  logoutUser,
 } from "../../../src/services/authServices.ts";
 
 const {
@@ -431,6 +432,53 @@ describe("refreshUserTokens", () => {
       );
 
       expect(createTokensMock).not.toHaveBeenCalled();
+    });
+  });
+});
+
+describe("logoutUser", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    deleteManyMock.mockResolvedValue({ count: 1 });
+  });
+
+  describe("successful logout", () => {
+    it("should delete the user's refresh token", async () => {
+      await logoutUser(TEST_USER.id);
+
+      expect(deleteManyMock).toHaveBeenCalledOnce();
+      expect(deleteManyMock).toHaveBeenCalledWith({
+        where: {
+          userId: TEST_USER.id,
+        },
+      });
+    });
+
+    it("should not throw when the user has no refresh token", async () => {
+      deleteManyMock.mockResolvedValue({ count: 0 });
+
+      await expect(logoutUser(TEST_USER.id)).resolves.toBeUndefined();
+
+      expect(deleteManyMock).toHaveBeenCalledWith({
+        where: {
+          userId: TEST_USER.id,
+        },
+      });
+    });
+  });
+
+  describe("database errors", () => {
+    it("should propagate database errors", async () => {
+      const databaseError = new Error("Database connection failed");
+      deleteManyMock.mockRejectedValue(databaseError);
+
+      await expect(logoutUser(TEST_USER.id)).rejects.toBe(databaseError);
+
+      expect(deleteManyMock).toHaveBeenCalledWith({
+        where: {
+          userId: TEST_USER.id,
+        },
+      });
     });
   });
 });

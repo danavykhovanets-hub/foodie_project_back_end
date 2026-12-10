@@ -1,4 +1,5 @@
 import request from "supertest";
+import { v2 as cloudinary } from "cloudinary";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import app from "../../../src/app.ts";
@@ -6,6 +7,8 @@ import prisma from "../../../prisma/client.ts";
 import { Prisma } from "../../../generated/prisma/client.ts";
 
 const MISSING_ID = "0".repeat(24);
+const PUBLIC_ID = "foodies/recipes/integration-details";
+const UPLOADED_THUMB = "https://example.com/uploaded.jpg";
 
 type IngredientRow = { id: string; name: string; img: string | null };
 
@@ -15,11 +18,14 @@ let area: { id: string; name: string };
 let ingredients: IngredientRow[];
 let fullRecipeId: string;
 let bareRecipeId: string;
+let uploadedRecipeId: string;
 
 const byId = <T extends { id: string }>(a: T, b: T) => a.id.localeCompare(b.id);
 
 describe("GET /recipes/:id", () => {
   beforeAll(async () => {
+    cloudinary.config({ cloud_name: "test-cloud" });
+
     [owner, category, area, ingredients] = await Promise.all([
       prisma.user.findFirstOrThrow({
         select: { id: true, name: true, avatar: true },
@@ -68,17 +74,32 @@ describe("GET /recipes/:id", () => {
       },
     });
 
+    const uploadedRecipe = await prisma.recipe.create({
+      data: {
+        title: "Integration uploaded recipe",
+        instructions: "Has a Cloudinary photo",
+        thumb: UPLOADED_THUMB,
+        thumbPublicId: PUBLIC_ID,
+        ownerId: owner.id,
+        categoryId: category.id,
+      },
+    });
+
     fullRecipeId = fullRecipe.id;
     bareRecipeId = bareRecipe.id;
+    uploadedRecipeId = uploadedRecipe.id;
   });
 
   afterEach(() => {
     vi.restoreAllMocks();
+    vi.unstubAllEnvs();
   });
 
   afterAll(async () => {
     await prisma.recipe.deleteMany({
-      where: { id: { in: [fullRecipeId, bareRecipeId].filter(Boolean) } },
+      where: {
+        id: { in: [fullRecipeId, bareRecipeId, uploadedRecipeId].filter(Boolean) },
+      },
     });
     await prisma.$disconnect();
   });
@@ -133,6 +154,36 @@ describe("GET /recipes/:id", () => {
     expect(res.body.description).toBeNull();
     expect(res.body.thumb).toBeNull();
     expect(res.body.time).toBeNull();
+  });
+
+  it("returns a resized Cloudinary copy of an uploaded photo when optimization is on", async () => {
+    vi.stubEnv("CLOUDINARY_OPTIMIZE_RECIPE_IMAGE", "true");
+
+    const res = await request(app).get(`/recipes/${uploadedRecipeId}`);
+
+    expect(res.status).toBe(200);
+    expect(res.body.thumb).toMatch(
+      new RegExp(
+        `^https://res\\.cloudinary\\.com/test-cloud/image/upload/.*c_limit.*w_1408.*/${PUBLIC_ID}`,
+      ),
+    );
+    expect(res.body).not.toHaveProperty("thumbPublicId");
+  });
+
+  it("returns the original photo when optimization is off", async () => {
+    vi.stubEnv("CLOUDINARY_OPTIMIZE_RECIPE_IMAGE", "false");
+
+    const res = await request(app).get(`/recipes/${uploadedRecipeId}`);
+
+    expect(res.body.thumb).toBe(UPLOADED_THUMB);
+  });
+
+  it("returns the original thumb of a seeded recipe even when optimization is on", async () => {
+    vi.stubEnv("CLOUDINARY_OPTIMIZE_RECIPE_IMAGE", "true");
+
+    const res = await request(app).get(`/recipes/${fullRecipeId}`);
+
+    expect(res.body.thumb).toBe("https://example.com/full.jpg");
   });
 
   it("responds 404 when the recipe does not exist", async () => {
