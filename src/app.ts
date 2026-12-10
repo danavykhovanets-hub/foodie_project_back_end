@@ -12,6 +12,7 @@ import { errorHandler, notFoundHandler } from "./middleware/errorHandler.ts";
 import { generateOpenApiDocument } from "./openapi.ts";
 import usersRouter from "./routes/usersRouter.ts";
 import recipesRouter from "./routes/recipesRouter.ts";
+import testimonialsRouter from "./routes/testimonialsRouter.ts";
 import ingredientsRouter from "./routes/ingredientsRouter.ts";
 
 import { limiter } from "./utils/limiters.ts";
@@ -72,6 +73,7 @@ app.use("/recipes", recipesRouter);
 
 app.use("/areas", areasRouter);
 
+app.use("/testimonials", testimonialsRouter);
 app.use("/ingredients", ingredientsRouter);
 
 app.use(notFoundHandler);

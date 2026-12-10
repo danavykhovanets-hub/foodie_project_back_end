@@ -7,6 +7,7 @@ import "./docs/auth/index.ts";
 import "./docs/areas/areasDocs.ts";
 import "./docs/recipes/index.ts";
 import "./docs/users/index.ts";
+import "./docs/testimonials/index.ts";
 import "./docs/ingredients/ingredientsDocs.ts";
 
 export function generateOpenApiDocument() {
