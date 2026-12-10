@@ -1,5 +1,4 @@
 import { registry } from "../../openapiRegistry.ts";
-import { z } from "../../validators/config.ts";
 
 import {
   showContent,
@@ -18,6 +17,8 @@ registry.registerPath({
   path: "/auth/login",
   tags: ["Auth"],
   summary: "User login",
+  description:
+    "Authenticates a user using email and password. Returns user data and issues new access and refresh tokens. The refresh token is set in an httpOnly cookie.",
   request: {
     body: showContent(LoginSchema),
   },
