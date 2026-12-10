@@ -87,9 +87,10 @@ export const deleteFromCloudinary = async (publicId?: string | null) => {
   }
 };
 
-// TODO(design): take the recipe card image size from the mockup.
-const PREVIEW_WIDTH = 400;
-const PREVIEW_HEIGHT = 400;
+// Largest card image in the mockup is 343x275 (tablet/mobile), doubled for retina.
+// Other breakpoints use a different aspect ratio: the frontend crops with object-fit: cover.
+const PREVIEW_WIDTH = 686;
+const PREVIEW_HEIGHT = 550;
 
 // Builds the card image URL on the fly (no network request).
 // Seeded recipes have no publicId: their original thumb is used as is.
