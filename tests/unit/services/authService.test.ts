@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { registerUser } from "../../../src/services/authServices.ts";
+import { registerUser, loginUser } from "../../../src/services/authServices.ts";
 
 const {
   findUniqueMock,
@@ -10,6 +10,7 @@ const {
   deleteMock,
   infoLogMock,
   warningLogMock,
+  compareMock,
 } = vi.hoisted(() => ({
   findUniqueMock: vi.fn(),
   createMock: vi.fn(),
@@ -18,6 +19,7 @@ const {
   deleteMock: vi.fn(),
   infoLogMock: vi.fn(),
   warningLogMock: vi.fn(),
+  compareMock: vi.fn(),
 }));
 
 vi.mock("../../../prisma/client.ts", () => ({
@@ -32,6 +34,7 @@ vi.mock("../../../prisma/client.ts", () => ({
 vi.mock("bcrypt", () => ({
   default: {
     hash: hashMock,
+    compare: compareMock,
   },
 }));
 
@@ -70,6 +73,25 @@ const VALID_INPUT = {
   email: "john@example.com",
   password: "myPassword_12345",
   requestMetadata: REQUEST_METADATA,
+};
+
+const LOGIN_REQUEST_METADATA = {
+  requestId: "request-456",
+  method: "POST",
+  url: "/auth/login",
+};
+
+const VALID_LOGIN_INPUT = {
+  email: TEST_USER.email,
+  password: "myPassword_12345",
+  requestMetadata: LOGIN_REQUEST_METADATA,
+};
+
+const EXPECTED_LOGIN_USER = {
+  id: TEST_USER.id,
+  name: TEST_USER.name,
+  email: TEST_USER.email,
+  avatar: TEST_USER.avatar,
 };
 
 describe("registerUser", () => {
@@ -198,6 +220,73 @@ describe("registerUser", () => {
 
       expect(createMock).not.toHaveBeenCalled();
       expect(deleteMock).not.toHaveBeenCalled();
+    });
+  });
+});
+
+describe("loginUser", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+
+    findUniqueMock.mockResolvedValue(TEST_USER);
+    compareMock.mockResolvedValue(true);
+  });
+
+  describe("successful login", () => {
+    it("should return user data without password and avatarPublicId", async () => {
+      const result = await loginUser(VALID_LOGIN_INPUT);
+      expect(result).toEqual(EXPECTED_LOGIN_USER);
+
+      expect(findUniqueMock).toHaveBeenCalledWith({
+        where: { email: VALID_LOGIN_INPUT.email },
+      });
+      expect(compareMock).toHaveBeenCalledWith(
+        VALID_LOGIN_INPUT.password,
+        TEST_USER.password,
+      );
+
+      expect(warningLogMock).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("authentication failure", () => {
+    it("should throw 401 when the user does not exist", async () => {
+      findUniqueMock.mockResolvedValue(null);
+
+      await expect(loginUser(VALID_LOGIN_INPUT)).rejects.toMatchObject({
+        status: 401,
+        message: "Invalid credentials.",
+      });
+
+      expect(warningLogMock).toHaveBeenCalledWith(
+        "Login failed: invalid credentials",
+        expect.objectContaining(LOGIN_REQUEST_METADATA),
+      );
+
+      expect(compareMock).not.toHaveBeenCalled();
+    });
+
+    it("should throw 401 when the password is incorrect", async () => {
+      compareMock.mockResolvedValue(false);
+
+      await expect(loginUser(VALID_LOGIN_INPUT)).rejects.toMatchObject({
+        status: 401,
+        message: "Invalid credentials.",
+      });
+
+      expect(findUniqueMock).toHaveBeenCalledWith({
+        where: { email: VALID_LOGIN_INPUT.email },
+      });
+
+      expect(compareMock).toHaveBeenCalledWith(
+        VALID_LOGIN_INPUT.password,
+        TEST_USER.password,
+      );
+
+      expect(warningLogMock).toHaveBeenCalledWith(
+        "Login failed: invalid credentials",
+        expect.objectContaining(LOGIN_REQUEST_METADATA),
+      );
     });
   });
 });

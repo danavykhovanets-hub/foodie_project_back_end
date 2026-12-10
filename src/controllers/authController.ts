@@ -7,13 +7,7 @@ import prisma from "../../prisma/client.ts";
 import { createTokens, setRefreshTokenCookie } from "../utils/tokens.ts";
 import { showRequestInfoLog, showRequestWarningLog } from "../utils/loggers.ts";
 
-import {
-  uploadToCloudinary,
-  deleteFromCloudinary,
-  UploadedImage,
-} from "../services/cloudinary.ts";
-
-import { registerUser } from "../services/authServices.ts";
+import { registerUser, loginUser } from "../services/authServices.ts";
 
 export const register = async (req: Request, res: Response) => {
   const { name, email, password } = req.body;
@@ -44,8 +38,24 @@ export const register = async (req: Request, res: Response) => {
 };
 
 export const login = async (req: Request, res: Response) => {
-  // TODO: Implement user login logic here
-  return res.json({ message: "User login is not implemented" });
+  const { email, password } = req.body;
+  const requestMetadata = {
+    requestId: String(req.id),
+    method: req.method,
+    url: req.originalUrl,
+  };
+
+  const user = await loginUser({ email, password, requestMetadata });
+
+  const { accessToken, refreshToken } = await createTokens(user.id);
+  setRefreshTokenCookie(res, refreshToken);
+
+  showRequestInfoLog(`User ${user.id} logged in successfully..`, req);
+
+  res.json({
+    user,
+    accessToken,
+  });
 };
 
 export const refresh = async (req: Request, res: Response) => {
