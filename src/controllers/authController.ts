@@ -12,6 +12,7 @@ import {
   registerUser,
   loginUser,
   refreshUserTokens,
+  logoutUser,
 } from "../services/authServices.ts";
 
 export const register = async (req: Request, res: Response) => {
@@ -91,6 +92,10 @@ export const refresh = async (req: Request, res: Response) => {
 };
 
 export const logout = async (req: Request, res: Response) => {
-  // TODO: Implement user logout logic here
-  return res.json({ message: "User logout is not implemented" });
+  await logoutUser(req.user!.id);
+
+  showRequestInfoLog(`User ${req.user!.id} logged out successfully.`);
+
+  clearRefreshTokenCookie(res);
+  res.status(204).send();
 };
