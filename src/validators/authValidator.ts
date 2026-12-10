@@ -35,3 +35,10 @@ export const registerSchema = z.object({
     example: "my_avatar.jpeg",
   }),
 });
+
+export const loginSchema = registerSchema
+  .pick({
+    email: true,
+    password: true,
+  })
+  .strict();
