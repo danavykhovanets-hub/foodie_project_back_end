@@ -16,12 +16,16 @@ if (!JWT_SECRET) {
 }
 
 export const createTokens = async (userId: string) => {
-  const accessToken = jwt.sign({ type: "access" }, JWT_SECRET, {
-    subject: userId,
-    expiresIn: ACCESS_TOKEN_LIFETIME / 1000,
-  });
-
   // Two tokes created the same second will be identical. To prevent this we use jti part.
+  const accessToken = jwt.sign(
+    { type: "access", jti: randomUUID() },
+    JWT_SECRET,
+    {
+      subject: userId,
+      expiresIn: ACCESS_TOKEN_LIFETIME / 1000,
+    },
+  );
+
   const refreshToken = jwt.sign(
     { type: "refresh", jti: randomUUID() },
     JWT_SECRET,
