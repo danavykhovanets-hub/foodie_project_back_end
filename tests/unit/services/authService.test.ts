@@ -1,6 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { registerUser, loginUser } from "../../../src/services/authServices.ts";
+import {
+  registerUser,
+  loginUser,
+  refreshUserTokens,
+  logoutUser,
+} from "../../../src/services/authServices.ts";
 
 const {
   findUniqueMock,
@@ -11,6 +16,11 @@ const {
   infoLogMock,
   warningLogMock,
   compareMock,
+  verifyTokenMock,
+  createTokensMock,
+  deleteManyMock,
+  upsertMock,
+  refreshTokenFindUniqueMock,
 } = vi.hoisted(() => ({
   findUniqueMock: vi.fn(),
   createMock: vi.fn(),
@@ -20,6 +30,11 @@ const {
   infoLogMock: vi.fn(),
   warningLogMock: vi.fn(),
   compareMock: vi.fn(),
+  verifyTokenMock: vi.fn(),
+  createTokensMock: vi.fn(),
+  upsertMock: vi.fn(),
+  deleteManyMock: vi.fn(),
+  refreshTokenFindUniqueMock: vi.fn(),
 }));
 
 vi.mock("../../../prisma/client.ts", () => ({
@@ -27,6 +42,11 @@ vi.mock("../../../prisma/client.ts", () => ({
     user: {
       findUnique: findUniqueMock,
       create: createMock,
+    },
+    refreshToken: {
+      upsert: upsertMock,
+      findUnique: refreshTokenFindUniqueMock,
+      deleteMany: deleteManyMock,
     },
   },
 }));
@@ -46,6 +66,11 @@ vi.mock("../../../src/services/cloudinary.ts", () => ({
 vi.mock("../../../src/utils/loggers.ts", () => ({
   showRequestInfoLog: infoLogMock,
   showRequestWarningLog: warningLogMock,
+}));
+
+vi.mock("../../../src/utils/tokens.ts", () => ({
+  verifyToken: verifyTokenMock,
+  createTokens: createTokensMock,
 }));
 
 const TEST_USER = {
@@ -92,6 +117,22 @@ const EXPECTED_LOGIN_USER = {
   name: TEST_USER.name,
   email: TEST_USER.email,
   avatar: TEST_USER.avatar,
+};
+
+const REFRESH_REQUEST_METADATA = {
+  requestId: "request-789",
+  method: "POST",
+  url: "/auth/refresh",
+};
+
+const VALID_REFRESH_INPUT = {
+  refreshToken: "valid-refresh-token",
+  requestMetadata: REFRESH_REQUEST_METADATA,
+};
+
+const NEW_TOKENS = {
+  accessToken: "new-access-token",
+  refreshToken: "new-refresh-token",
 };
 
 describe("registerUser", () => {
@@ -287,6 +328,157 @@ describe("loginUser", () => {
         "Login failed: invalid credentials",
         expect.objectContaining(LOGIN_REQUEST_METADATA),
       );
+    });
+  });
+});
+
+describe("refreshUserTokens", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+
+    verifyTokenMock.mockReturnValue({
+      data: { sub: TEST_USER.id, type: "refresh" },
+      error: null,
+    });
+
+    refreshTokenFindUniqueMock.mockResolvedValue({
+      token: VALID_REFRESH_INPUT.refreshToken,
+    });
+
+    findUniqueMock.mockResolvedValue(TEST_USER);
+    createTokensMock.mockResolvedValue(NEW_TOKENS);
+    deleteManyMock.mockResolvedValue({ count: 1 });
+  });
+
+  describe("successful token refresh", () => {
+    it("should return new access and refresh tokens", async () => {
+      const result = await refreshUserTokens(VALID_REFRESH_INPUT);
+
+      expect(result).toEqual(NEW_TOKENS);
+      expect(verifyTokenMock).toHaveBeenCalledWith(
+        VALID_REFRESH_INPUT.refreshToken,
+      );
+      expect(findUniqueMock).toHaveBeenCalledWith({
+        where: { id: TEST_USER.id },
+      });
+      expect(createTokensMock).toHaveBeenCalledWith(TEST_USER.id);
+      expect(deleteManyMock).not.toHaveBeenCalled();
+      expect(warningLogMock).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("invalid refresh token", () => {
+    it("should delete the invalid token and throw 401", async () => {
+      verifyTokenMock.mockReturnValue({
+        data: null,
+        error: new Error("Invalid token"),
+      });
+
+      await expect(
+        refreshUserTokens(VALID_REFRESH_INPUT),
+      ).rejects.toMatchObject({
+        status: 401,
+        message: "Refresh token is not valid",
+      });
+
+      expect(deleteManyMock).toHaveBeenCalledWith({
+        where: {
+          token: VALID_REFRESH_INPUT.refreshToken,
+        },
+      });
+      expect(findUniqueMock).not.toHaveBeenCalled();
+      expect(createTokensMock).not.toHaveBeenCalled();
+    });
+
+    it("should delete the token when verification returns no data", async () => {
+      verifyTokenMock.mockReturnValue({
+        data: null,
+        error: null,
+      });
+
+      await expect(
+        refreshUserTokens(VALID_REFRESH_INPUT),
+      ).rejects.toMatchObject({
+        status: 401,
+        message: "Refresh token is not valid",
+      });
+
+      expect(deleteManyMock).toHaveBeenCalledWith({
+        where: {
+          token: VALID_REFRESH_INPUT.refreshToken,
+        },
+      });
+      expect(findUniqueMock).not.toHaveBeenCalled();
+      expect(createTokensMock).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("user validation", () => {
+    it("should throw 401 when the user does not exist", async () => {
+      findUniqueMock.mockResolvedValue(null);
+
+      await expect(
+        refreshUserTokens(VALID_REFRESH_INPUT),
+      ).rejects.toMatchObject({
+        status: 401,
+        message: "User not found.",
+      });
+
+      expect(warningLogMock).toHaveBeenCalledWith(
+        "Refresh failed: user not found",
+        expect.objectContaining(REFRESH_REQUEST_METADATA),
+        undefined,
+        { userId: TEST_USER.id },
+      );
+
+      expect(createTokensMock).not.toHaveBeenCalled();
+    });
+  });
+});
+
+describe("logoutUser", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    deleteManyMock.mockResolvedValue({ count: 1 });
+  });
+
+  describe("successful logout", () => {
+    it("should delete the user's refresh token", async () => {
+      await logoutUser(TEST_USER.id);
+
+      expect(deleteManyMock).toHaveBeenCalledOnce();
+      expect(deleteManyMock).toHaveBeenCalledWith({
+        where: {
+          userId: TEST_USER.id,
+        },
+      });
+    });
+
+    it("should not throw when the user has no refresh token", async () => {
+      deleteManyMock.mockResolvedValue({ count: 0 });
+
+      await expect(logoutUser(TEST_USER.id)).resolves.toBeUndefined();
+
+      expect(deleteManyMock).toHaveBeenCalledWith({
+        where: {
+          userId: TEST_USER.id,
+        },
+      });
+    });
+  });
+
+  describe("database errors", () => {
+    it("should propagate database errors", async () => {
+      const databaseError = new Error("Database connection failed");
+      deleteManyMock.mockRejectedValue(databaseError);
+
+      await expect(logoutUser(TEST_USER.id)).rejects.toBe(databaseError);
+
+      expect(deleteManyMock).toHaveBeenCalledWith({
+        where: {
+          userId: TEST_USER.id,
+        },
+      });
     });
   });
 });

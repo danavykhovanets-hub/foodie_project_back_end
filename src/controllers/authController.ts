@@ -1,13 +1,19 @@
 import { type Request, type Response } from "express";
-import createHttpError from "http-errors";
-import bcrypt from "bcrypt";
+import createHttpError, { HttpError } from "http-errors";
 
-import prisma from "../../prisma/client.ts";
+import {
+  createTokens,
+  setRefreshTokenCookie,
+  clearRefreshTokenCookie,
+} from "../utils/tokens.ts";
+import { showRequestInfoLog } from "../utils/loggers.ts";
 
-import { createTokens, setRefreshTokenCookie } from "../utils/tokens.ts";
-import { showRequestInfoLog, showRequestWarningLog } from "../utils/loggers.ts";
-
-import { registerUser, loginUser } from "../services/authServices.ts";
+import {
+  registerUser,
+  loginUser,
+  refreshUserTokens,
+  logoutUser,
+} from "../services/authServices.ts";
 
 export const register = async (req: Request, res: Response) => {
   const { name, email, password } = req.body;
@@ -59,11 +65,37 @@ export const login = async (req: Request, res: Response) => {
 };
 
 export const refresh = async (req: Request, res: Response) => {
-  // TODO: Implement tokens refresh logic here
-  return res.json({ message: "Tokens refresh is not implemented" });
+  const refreshToken = req.cookies.refreshToken;
+  if (!refreshToken) {
+    throw createHttpError(401, "Refresh token is not provided");
+  }
+
+  const requestMetadata = {
+    requestId: String(req.id),
+    method: req.method,
+    url: req.originalUrl,
+  };
+
+  try {
+    const { accessToken, refreshToken: newRefreshToken } =
+      await refreshUserTokens({ refreshToken, requestMetadata });
+    setRefreshTokenCookie(res, newRefreshToken);
+
+    res.json({ accessToken });
+  } catch (error) {
+    if (error instanceof HttpError && error.status === 401) {
+      clearRefreshTokenCookie(res);
+    }
+
+    throw error;
+  }
 };
 
 export const logout = async (req: Request, res: Response) => {
-  // TODO: Implement user logout logic here
-  return res.json({ message: "User logout is not implemented" });
+  await logoutUser(req.user!.id);
+
+  showRequestInfoLog(`User ${req.user!.id} logged out successfully.`);
+
+  clearRefreshTokenCookie(res);
+  res.status(204).send();
 };

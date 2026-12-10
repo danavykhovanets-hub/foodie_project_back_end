@@ -86,3 +86,50 @@ export const deleteFromCloudinary = async (publicId?: string | null) => {
     );
   }
 };
+
+// Largest card image in the mockup is 343x275 (tablet/mobile), doubled for retina.
+// Other breakpoints use a different aspect ratio: the frontend crops with object-fit: cover.
+const PREVIEW_WIDTH = 686;
+const PREVIEW_HEIGHT = 550;
+
+// Largest recipe page photo in the mockup is 704x400 (tablet), doubled for retina.
+const RECIPE_IMAGE_WIDTH = 1408;
+
+// Builds a transformed image URL on the fly (no network request).
+// Seeded recipes have no publicId: their original thumb is used as is.
+const getTransformedUrl = (
+  thumb: string | null,
+  thumbPublicId: string | null,
+  transformation: { width: number; height?: number; crop: "fill" | "limit" },
+): string | null => {
+  if (!thumbPublicId) return thumb;
+
+  return cloudinary.url(thumbPublicId, {
+    secure: true,
+    fetch_format: "auto",
+    quality: "auto",
+    ...transformation,
+  });
+};
+
+export const getPreviewUrl = (
+  thumb: string | null,
+  thumbPublicId: string | null,
+) =>
+  getTransformedUrl(thumb, thumbPublicId, {
+    width: PREVIEW_WIDTH,
+    height: PREVIEW_HEIGHT,
+    crop: "fill",
+  });
+
+// "limit" only scales large photos down and keeps the aspect ratio, so the dish is never cropped.
+export const getRecipeImageUrl = (
+  thumb: string | null,
+  thumbPublicId: string | null,
+) =>
+  process.env.CLOUDINARY_OPTIMIZE_RECIPE_IMAGE === "true"
+    ? getTransformedUrl(thumb, thumbPublicId, {
+        width: RECIPE_IMAGE_WIDTH,
+        crop: "limit",
+      })
+    : thumb;

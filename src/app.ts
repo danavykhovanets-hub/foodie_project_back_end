@@ -9,14 +9,18 @@ import { pinoHttp } from "pino-http";
 
 import logger from "./logger.ts";
 import { errorHandler, notFoundHandler } from "./middleware/errorHandler.ts";
+
 import { generateOpenApiDocument } from "./openapi.ts";
-import usersRouter from "./routes/usersRouter.ts";
-import recipesRouter from "./routes/recipesRouter.ts";
+
+import testimonialsRouter from "./routes/testimonialsRouter.ts";
+import ingredientsRouter from "./routes/ingredientsRouter.ts";
+import { swaggerOptions } from "./openapiRegistry.ts";
 
 import { limiter } from "./utils/limiters.ts";
 
 import authRouter from "./routes/authRouter.ts";
-
+import usersRouter from "./routes/usersRouter.ts";
+import recipesRouter from "./routes/recipesRouter.ts";
 import areasRouter from "./routes/areasRouter.ts";
 
 const app = express();
@@ -60,7 +64,11 @@ app.use(limiter(100));
 app.use(express.json());
 app.use(cookieParser());
 const openApiDocument = generateOpenApiDocument();
-app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(openApiDocument));
+app.use(
+  "/api-docs",
+  swaggerUi.serve,
+  swaggerUi.setup(openApiDocument, swaggerOptions),
+);
 
 // --- Routes go here ---
 app.use("/auth", limiter(10), authRouter);
@@ -70,6 +78,9 @@ app.use("/users", usersRouter);
 app.use("/recipes", recipesRouter);
 
 app.use("/areas", areasRouter);
+
+app.use("/testimonials", testimonialsRouter);
+app.use("/ingredients", ingredientsRouter);
 
 app.use(notFoundHandler);
 app.use(errorHandler);
