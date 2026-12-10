@@ -33,12 +33,44 @@ export const updateAvatar = async (_req: Request, res: Response) => {
   sendNotImplemented(res);
 };
 
-export const getFollowers = async (_req: Request, res: Response) => {
-  sendNotImplemented(res);
+export const getFollowers = async (req: Request, res: Response) => {
+  if (!req.user) {
+    showRequestWarningLog(
+      "Unauthorized request to current user followers",
+      req,
+    );
+    throw createHttpError(401, UNAUTHORIZED_MESSAGE);
+  }
+
+  const { id: userId } = req.user;
+
+  const followers = await usersService.getFollowers(userId);
+
+  showRequestInfoLog("Current user followers fetched", req, {
+    userId,
+    followersCount: followers.length,
+  });
+  res.json(followers);
 };
 
-export const getFollowing = async (_req: Request, res: Response) => {
-  sendNotImplemented(res);
+export const getFollowing = async (req: Request, res: Response) => {
+  if (!req.user) {
+    showRequestWarningLog(
+      "Unauthorized request to current user following",
+      req,
+    );
+    throw createHttpError(401, UNAUTHORIZED_MESSAGE);
+  }
+
+  const { id: userId } = req.user;
+
+  const following = await usersService.getFollowing(userId);
+
+  showRequestInfoLog("Current user following fetched", req, {
+    userId,
+    followingCount: following.length,
+  });
+  res.json(following);
 };
 
 export const getUserById = async (_req: Request, res: Response) => {

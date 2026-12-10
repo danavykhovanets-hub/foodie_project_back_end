@@ -17,8 +17,8 @@ const usersRouter = Router();
 
 usersRouter.get("/me", authenticate, getCurrentUser);
 usersRouter.patch("/me/avatar", updateAvatar);
-usersRouter.get("/me/followers", getFollowers);
-usersRouter.get("/me/following", getFollowing);
+usersRouter.get("/me/followers", authenticate, getFollowers);
+usersRouter.get("/me/following", authenticate, getFollowing);
 
 usersRouter.get("/:id", validateParams(userIdParamsSchema), getUserById);
 usersRouter.post(

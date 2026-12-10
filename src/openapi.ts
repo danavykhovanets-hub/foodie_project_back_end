@@ -2,6 +2,7 @@ import { OpenApiGeneratorV3 } from "@asteasolutions/zod-to-openapi";
 import { registry } from "./openapiRegistry.ts";
 
 // Import route docs after this line
+import "./docs/auth/authDocs.ts";
 import "./docs/users/index.ts";
 
 export function generateOpenApiDocument() {

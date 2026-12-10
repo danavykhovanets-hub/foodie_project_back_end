@@ -1,6 +1,10 @@
 import { Router } from "express";
 
 import authenticate from "../middleware/authenticate.ts";
+import { validateBody } from "../middleware/validate.ts";
+import { uploadImage } from "../middleware/upload.ts";
+
+import { registerSchema } from "../validators/authValidator.ts";
 
 import {
   register,
@@ -11,8 +15,12 @@ import {
 
 const authRouter = Router();
 
-// TODO: Add validateBody middlewares
-authRouter.post("/register", register);
+authRouter.post(
+  "/register",
+  uploadImage("avatar"),
+  validateBody(registerSchema),
+  register,
+);
 
 authRouter.post("/login", login);
 

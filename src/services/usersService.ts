@@ -1,6 +1,9 @@
 import prisma from "../../prisma/client.ts";
 import type { Prisma } from "../../generated/prisma/client.ts";
-import type { CurrentUser } from "../validators/usersValidator.ts";
+import type {
+  CurrentUser,
+  UserPublicProfile,
+} from "../validators/usersValidator.ts";
 
 const currentUserSelect = {
   id: true,
@@ -36,4 +39,34 @@ export const getCurrentUser = async (
     followersCount: counts.followers,
     followingCount: counts.following,
   };
+};
+
+const userPublicProfileSelect = {
+  id: true,
+  name: true,
+  avatar: true,
+} satisfies Prisma.UserSelect;
+
+export const getFollowers = async (
+  userId: string,
+): Promise<UserPublicProfile[]> => {
+  const follows = await prisma.follow.findMany({
+    where: { followingId: userId },
+    select: { follower: { select: userPublicProfileSelect } },
+    orderBy: { createdAt: "desc" },
+  });
+
+  return follows.map(({ follower }) => follower);
+};
+
+export const getFollowing = async (
+  userId: string,
+): Promise<UserPublicProfile[]> => {
+  const follows = await prisma.follow.findMany({
+    where: { followerId: userId },
+    select: { following: { select: userPublicProfileSelect } },
+    orderBy: { createdAt: "desc" },
+  });
+
+  return follows.map(({ following }) => following);
 };

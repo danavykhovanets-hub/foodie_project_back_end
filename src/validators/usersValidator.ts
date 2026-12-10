@@ -35,3 +35,14 @@ export const currentUserSchema = z.object({
 });
 
 export type CurrentUser = z.infer<typeof currentUserSchema>;
+
+export const userPublicProfileSchema = z.object({
+  id: z.string().openapi({ example: "64c8d958249fae54bae90bb8" }),
+  name: z.string().openapi({ example: "Jane Doe" }),
+  avatar: z.url().nullable().openapi({
+    example:
+      "https://res.cloudinary.com/demo/image/upload/v1/foodies/avatars/def456.jpg",
+  }),
+});
+
+export type UserPublicProfile = z.infer<typeof userPublicProfileSchema>;
