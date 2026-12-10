@@ -59,7 +59,7 @@ describe("limiter", () => {
 
   it("should apply the configured limit independently to different IPs", async () => {
     const app = express();
-    app.set("trust proxy", true);
+    app.set("trust proxy", 1);
 
     app.use(limiter(1));
 

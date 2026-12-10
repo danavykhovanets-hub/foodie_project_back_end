@@ -50,6 +50,8 @@ registry.registerPath({
   path: "/auth/register",
   tags: ["Auth"],
   summary: "Register a new user",
+  description:
+    "Registers a new user account with the provided name, email, password, and optional avatar. Returns user data and access token. The refresh token is set in an httpOnly cookie.",
   request: {
     body: showContent(RegisterSchema, "multipart/form-data"),
   },

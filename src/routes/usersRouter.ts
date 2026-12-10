@@ -20,7 +20,12 @@ usersRouter.patch("/me/avatar", updateAvatar);
 usersRouter.get("/me/followers", authenticate, getFollowers);
 usersRouter.get("/me/following", authenticate, getFollowing);
 
-usersRouter.get("/:id", validateParams(userIdParamsSchema), getUserById);
+usersRouter.get(
+  "/:id",
+  authenticate,
+  validateParams(userIdParamsSchema),
+  getUserById,
+);
 usersRouter.post(
   "/:id/follow",
   validateParams(userIdParamsSchema),
