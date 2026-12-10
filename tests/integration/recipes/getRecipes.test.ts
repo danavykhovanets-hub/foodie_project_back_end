@@ -197,23 +197,36 @@ describe("GET /recipes", () => {
     });
   });
 
-  it("responds 200 with empty data for a non-existent categoryId or areaId", async () => {
-    for (const param of ["categoryId", "areaId"]) {
-      const res = await request(app).get(`/recipes?${param}=${MISSING_ID}`);
-
-      expect(res.status).toBe(200);
-      expect(res.body).toEqual({
-        data: [],
-        pagination: { total: 0, page: 1, totalPages: 0, perPage: 12 },
-      });
-    }
-  });
-
-  it("responds 400 when the ingredient does not exist", async () => {
-    const res = await request(app).get(`/recipes?ingredientId=${MISSING_ID}`);
+  it.each([
+    ["categoryId", "Category not found"],
+    ["areaId", "Area not found"],
+    ["ingredientId", "Ingredient not found"],
+  ])("responds 400 when %s does not exist", async (param, error) => {
+    const res = await request(app).get(`/recipes?${param}=${MISSING_ID}`);
 
     expect(res.status).toBe(400);
-    expect(res.body).toEqual({ error: "Ingredient not found" });
+    expect(res.body).toEqual({ error });
+  });
+
+  it("responds 400 for a non-existent filter combined with existing ones", async () => {
+    const res = await request(app).get(
+      `/recipes?categoryId=${categoryId}&areaId=${MISSING_ID}&ingredientId=${ingAId}`,
+    );
+
+    expect(res.status).toBe(400);
+    expect(res.body).toEqual({ error: "Area not found" });
+  });
+
+  it("responds 200 with empty data when all filters exist but nothing matches", async () => {
+    const res = await request(app).get(
+      `/recipes?categoryId=${categoryId}&areaId=${areaId}&ingredientId=${ingBId}`,
+    );
+
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({
+      data: [],
+      pagination: { total: 0, page: 1, totalPages: 0, perPage: 12 },
+    });
   });
 
   it("responds 200 with empty data when the ingredient exists but no recipe uses it", async () => {
