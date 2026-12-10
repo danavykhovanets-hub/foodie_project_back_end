@@ -58,3 +58,15 @@ export const getFollowers = async (
 
   return follows.map(({ follower }) => follower);
 };
+
+export const getFollowing = async (
+  userId: string,
+): Promise<UserPublicProfile[]> => {
+  const follows = await prisma.follow.findMany({
+    where: { followerId: userId },
+    select: { following: { select: userPublicProfileSelect } },
+    orderBy: { createdAt: "desc" },
+  });
+
+  return follows.map(({ following }) => following);
+};

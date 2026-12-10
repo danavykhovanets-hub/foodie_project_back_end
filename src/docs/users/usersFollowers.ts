@@ -3,7 +3,7 @@ import { z } from "../../validators/config.ts";
 import { userPublicProfileSchema } from "../../validators/usersValidator.ts";
 import { ErrorResponseSchema, showResponseType } from "../globalHelpers.ts";
 
-const UserPublicProfileSchema = registry.register(
+export const UserPublicProfileSchema = registry.register(
   "UserPublicProfile",
   userPublicProfileSchema,
 );
