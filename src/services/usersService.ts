@@ -6,6 +6,13 @@ import type {
   UserPublicProfile,
 } from "../validators/usersValidator.ts";
 
+import createHttpError from "http-errors";
+import {
+  USER_NOT_FOUND_MESSAGE,
+  SELF_FOLLOW_MESSAGE,
+  FOLLOW_ALREADY_EXISTS_MESSAGE,
+} from "../constants/users.ts";
+
 const currentUserSelect = {
   id: true,
   name: true,
@@ -100,4 +107,31 @@ export const getFollowing = async (
   });
 
   return follows.map(({ following }) => following);
+};
+
+export const followUser = async (followerId: string, followingId: string) => {
+  if (followerId === followingId) {
+    throw createHttpError(400, SELF_FOLLOW_MESSAGE);
+  }
+
+  const user = await prisma.user.findUnique({
+    where: { id: followingId },
+    select: { id: true },
+  });
+
+  if (!user) {
+    throw createHttpError(404, USER_NOT_FOUND_MESSAGE);
+  }
+
+  try {
+    await prisma.follow.create({
+      data: { followerId, followingId },
+    });
+  } catch (error) {
+    if ((error as { code?: string }).code === "P2002") {
+      throw createHttpError(409, FOLLOW_ALREADY_EXISTS_MESSAGE);
+    }
+
+    throw error;
+  }
 };

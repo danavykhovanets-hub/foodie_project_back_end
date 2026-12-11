@@ -93,8 +93,23 @@ export const getUserById = async (req: Request, res: Response) => {
   res.json(user);
 };
 
-export const followUser = async (_req: Request, res: Response) => {
-  sendNotImplemented(res);
+export const followUser = async (req: Request, res: Response) => {
+  if (!req.user) {
+    showRequestWarningLog("Unauthorized follow request", req);
+    throw createHttpError(401, UNAUTHORIZED_MESSAGE);
+  }
+
+  const followerId = req.user.id;
+  const { id: followingId } = req.params as UserIdParams;
+
+  await usersService.followUser(followerId, followingId);
+
+  showRequestInfoLog("User followed successfully", req, {
+    followerId,
+    followingId,
+  });
+
+  res.status(201).json({ followingId });
 };
 
 export const unfollowUser = async (_req: Request, res: Response) => {
