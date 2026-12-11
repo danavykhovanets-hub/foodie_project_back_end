@@ -1,15 +1,14 @@
-import {
-  OpenApiGeneratorV3,
-  OpenAPIRegistry,
-} from "@asteasolutions/zod-to-openapi";
+import { OpenApiGeneratorV3 } from "@asteasolutions/zod-to-openapi";
+import { registry } from "./openapiRegistry.ts";
 
-export const registry = new OpenAPIRegistry();
+// Import route docs after this line
 
-registry.registerComponent("securitySchemes", "bearerAuth", {
-  type: "http",
-  scheme: "bearer",
-  bearerFormat: "JWT",
-});
+import "./docs/auth/index.ts";
+import "./docs/areas/areasDocs.ts";
+import "./docs/recipes/index.ts";
+import "./docs/users/index.ts";
+import "./docs/testimonials/index.ts";
+import "./docs/ingredients/ingredientsDocs.ts";
 
 export function generateOpenApiDocument() {
   const generator = new OpenApiGeneratorV3(registry.definitions);

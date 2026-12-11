@@ -5,18 +5,25 @@ import express from "express";
 import request from "supertest";
 import { v2 as cloudinary } from "cloudinary";
 import { describe, expect, it, vi } from "vitest";
-import { UPLOAD_DIR, uploadImage } from "../src/middleware/upload.ts";
-import { deleteFromCloudinary, uploadToCloudinary } from "../src/services/cloudinary.ts";
-import { errorHandler } from "../src/middleware/errorHandler.ts";
+import { UPLOAD_DIR, uploadImage } from "../../../src/middleware/upload.ts";
+import {
+  deleteFromCloudinary,
+  uploadToCloudinary,
+} from "../../../src/services/cloudinary.ts";
+import { errorHandler } from "../../../src/middleware/errorHandler.ts";
 
-const FAKE_URL = "https://res.cloudinary.com/test/image/upload/v1/foodies/recipes/photo.png";
+const FAKE_URL =
+  "https://res.cloudinary.com/test/image/upload/v1/foodies/recipes/photo.png";
 const FAKE_PUBLIC_ID = "foodies/recipes/photo";
 
 vi.mock("cloudinary", () => ({
   v2: {
     config: vi.fn(),
     uploader: {
-      upload: vi.fn(async () => ({ secure_url: FAKE_URL, public_id: FAKE_PUBLIC_ID })),
+      upload: vi.fn(async () => ({
+        secure_url: FAKE_URL,
+        public_id: FAKE_PUBLIC_ID,
+      })),
       destroy: vi.fn(async () => ({ result: "ok" })),
     },
   },
@@ -25,8 +32,12 @@ vi.mock("cloudinary", () => ({
 // A tiny app with one upload route, the same way real routes will use the middleware.
 const app = express();
 app.post("/upload", ...uploadImage("thumb"), async (req, res) => {
-  const image = req.file ? await uploadToCloudinary(req.file.path, "recipes") : null;
-  res.status(201).json({ url: image?.url ?? null, publicId: image?.publicId ?? null });
+  const image = req.file
+    ? await uploadToCloudinary(req.file.path, "recipes")
+    : null;
+  res
+    .status(201)
+    .json({ url: image?.url ?? null, publicId: image?.publicId ?? null });
 });
 app.use(errorHandler);
 
@@ -44,7 +55,9 @@ const tempFiles = async () => {
 
 describe("Image upload", () => {
   it("uploads an image, returns the Cloudinary URL and removes the temp file", async () => {
-    const response = await request(app).post("/upload").attach("thumb", PNG, "photo.png");
+    const response = await request(app)
+      .post("/upload")
+      .attach("thumb", PNG, "photo.png");
 
     expect(response.status).toBe(201);
     expect(response.body.url).toBe(FAKE_URL);
@@ -57,7 +70,9 @@ describe("Image upload", () => {
   });
 
   it("works without a file (image is optional)", async () => {
-    const response = await request(app).post("/upload").field("title", "No photo");
+    const response = await request(app)
+      .post("/upload")
+      .field("title", "No photo");
 
     expect(response.status).toBe(201);
     expect(response.body.url).toBeNull();
@@ -73,9 +88,13 @@ describe("Image upload", () => {
   });
 
   it("returns 502 and still removes the temp file when Cloudinary fails", async () => {
-    vi.mocked(cloudinary.uploader.upload).mockRejectedValueOnce(new Error("network down"));
+    vi.mocked(cloudinary.uploader.upload).mockRejectedValueOnce(
+      new Error("network down"),
+    );
 
-    const response = await request(app).post("/upload").attach("thumb", PNG, "photo.png");
+    const response = await request(app)
+      .post("/upload")
+      .attach("thumb", PNG, "photo.png");
 
     expect(response.status).toBe(502);
     expect(response.body.error).toBe("Image upload to Cloudinary failed");
@@ -99,7 +118,9 @@ describe("Image deletion", () => {
   });
 
   it("does not throw when Cloudinary fails to delete", async () => {
-    vi.mocked(cloudinary.uploader.destroy).mockRejectedValueOnce(new Error("network down"));
+    vi.mocked(cloudinary.uploader.destroy).mockRejectedValueOnce(
+      new Error("network down"),
+    );
 
     await expect(deleteFromCloudinary(FAKE_PUBLIC_ID)).resolves.toBeUndefined();
   });
