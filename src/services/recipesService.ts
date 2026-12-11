@@ -26,6 +26,7 @@ import type {
   RecipePreview,
   RecipesPage,
   RecipesQuery,
+  UpdateRecipeInput,
 } from "../validators/recipesValidator.ts";
 
 const recipeDetailsSelect = {
@@ -162,7 +163,11 @@ const assertFiltersExist = async ({
   categoryId,
   areaId,
   ingredientId,
-}: Pick<RecipesQuery, "categoryId" | "areaId" | "ingredientId">) => {
+}: {
+  categoryId?: string;
+  areaId?: string | null;
+  ingredientId?: string;
+}) => {
   const [category, area, ingredient] = await Promise.all([
     categoryId &&
       prisma.category.findUnique({ where: { id: categoryId }, select: exists }),
@@ -239,6 +244,55 @@ export const createRecipe = async (
     if (image) await deleteFromCloudinary(image.publicId);
     throw error;
   }
+};
+
+export const updateRecipe = async (
+  id: string,
+  userId: string,
+  { ingredients, thumb, ...fields }: UpdateRecipeInput,
+  filePath?: string,
+): Promise<RecipeDetails> => {
+  const current = await getOwnedRecipe(id, userId);
+
+  await Promise.all([
+    assertFiltersExist({
+      categoryId: fields.categoryId,
+      areaId: fields.areaId,
+    }),
+    ingredients && assertIngredientsExist(ingredients.map(({ id }) => id)),
+  ]);
+
+  const image = filePath ? await uploadToCloudinary(filePath, "recipes") : null;
+  const clearThumb = thumb === null;
+
+  let recipe: RecipeDetailsRow;
+  try {
+    recipe = await prisma.recipe.update({
+      where: { id },
+      data: {
+        ...fields,
+        ...(image && { thumb: image.url, thumbPublicId: image.publicId }),
+        ...(clearThumb && { thumb: null, thumbPublicId: null }),
+        ...(ingredients && {
+          ingredients: {
+            deleteMany: {},
+            create: ingredients.map(({ id, measure }) => ({
+              ingredientId: id,
+              measure,
+            })),
+          },
+        }),
+      },
+      select: recipeDetailsSelect,
+    });
+  } catch (error) {
+    if (image) await deleteFromCloudinary(image.publicId);
+    throw error;
+  }
+
+  if (image || clearThumb) await deleteFromCloudinary(current.thumbPublicId);
+
+  return toRecipeDetails(recipe);
 };
 
 export const findRecipes = async ({

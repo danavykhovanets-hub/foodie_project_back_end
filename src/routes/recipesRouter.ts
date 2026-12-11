@@ -8,6 +8,7 @@ import {
   addFavorite,
   removeFavorite,
   deleteRecipe,
+  updateRecipe,
 } from "../controllers/recipesController.ts";
 import authenticate from "../middleware/authenticate.ts";
 import { uploadImage } from "../middleware/upload.ts";
@@ -21,6 +22,7 @@ import {
   popularRecipesQuerySchema,
   recipeIdParamsSchema,
   recipesQuerySchema,
+  updateRecipeSchema,
 } from "../validators/recipesValidator.ts";
 
 const recipesRouter = Router();
@@ -50,6 +52,14 @@ recipesRouter.delete(
   authenticate,
   validateParams(recipeIdParamsSchema),
   removeFavorite,
+);
+recipesRouter.patch(
+  "/:id",
+  authenticate,
+  validateParams(recipeIdParamsSchema),
+  uploadImage("thumb"),
+  validateBody(updateRecipeSchema),
+  updateRecipe,
 );
 recipesRouter.delete(
   "/:id",

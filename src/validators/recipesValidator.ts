@@ -142,56 +142,97 @@ export const recipeIngredientInputSchema = z.object({
   ),
 });
 
-export const createRecipeSchema = z.object({
-  title: z
-    .string()
-    .trim()
-    .min(1, "Title is required")
-    .max(LIMITS.TITLE_MAX, maxLengthMessage("Title", LIMITS.TITLE_MAX)),
-  description: optionalBodyField(
-    z
-      .string()
-      .trim()
-      .max(
-        LIMITS.DESCRIPTION_MAX,
-        maxLengthMessage("Description", LIMITS.DESCRIPTION_MAX),
-      ),
-  ),
-  instructions: z
-    .string()
-    .trim()
-    .min(1, "Instructions are required")
+const titleField = z
+  .string()
+  .trim()
+  .min(1, "Title is required")
+  .max(LIMITS.TITLE_MAX, maxLengthMessage("Title", LIMITS.TITLE_MAX));
+
+const descriptionField = z
+  .string()
+  .trim()
+  .max(
+    LIMITS.DESCRIPTION_MAX,
+    maxLengthMessage("Description", LIMITS.DESCRIPTION_MAX),
+  );
+
+const instructionsField = z
+  .string()
+  .trim()
+  .min(1, "Instructions are required")
+  .max(
+    LIMITS.INSTRUCTIONS_MAX,
+    maxLengthMessage("Instructions", LIMITS.INSTRUCTIONS_MAX),
+  );
+
+const timeField = z.coerce
+  .number()
+  .int("Time must be a whole number of minutes")
+  .min(LIMITS.TIME_MIN, `Time must be at least ${LIMITS.TIME_MIN} minute`)
+  .max(LIMITS.TIME_MAX, `Time must be at most ${LIMITS.TIME_MAX} minutes`)
+  .openapi({ description: "Minutes" });
+
+const categoryIdField = idSchema("Invalid category id");
+const areaIdField = idSchema("Invalid area id");
+
+const ingredientsField = z.preprocess(
+  parseJsonString,
+  z
+    .array(recipeIngredientInputSchema)
+    .min(
+      LIMITS.INGREDIENTS_MIN,
+      `At least ${LIMITS.INGREDIENTS_MIN} ingredient is required`,
+    )
     .max(
-      LIMITS.INSTRUCTIONS_MAX,
-      maxLengthMessage("Instructions", LIMITS.INSTRUCTIONS_MAX),
+      LIMITS.INGREDIENTS_MAX,
+      `At most ${LIMITS.INGREDIENTS_MAX} ingredients are allowed`,
+    )
+    .refine(
+      (items) => new Set(items.map(({ id }) => id)).size === items.length,
+      "Ingredients must not repeat",
     ),
-  time: optionalBodyField(
-    z.coerce
-      .number()
-      .int("Time must be a whole number of minutes")
-      .min(LIMITS.TIME_MIN, `Time must be at least ${LIMITS.TIME_MIN} minute`)
-      .max(LIMITS.TIME_MAX, `Time must be at most ${LIMITS.TIME_MAX} minutes`)
-      .openapi({ description: "Minutes" }),
-  ),
-  categoryId: idSchema("Invalid category id"),
-  areaId: optionalBodyField(idSchema("Invalid area id")),
-  ingredients: z.preprocess(
-    parseJsonString,
-    z
-      .array(recipeIngredientInputSchema)
-      .min(
-        LIMITS.INGREDIENTS_MIN,
-        `At least ${LIMITS.INGREDIENTS_MIN} ingredient is required`,
-      )
-      .max(
-        LIMITS.INGREDIENTS_MAX,
-        `At most ${LIMITS.INGREDIENTS_MAX} ingredients are allowed`,
-      )
-      .refine(
-        (items) => new Set(items.map(({ id }) => id)).size === items.length,
-        "Ingredients must not repeat",
-      ),
-  ),
+);
+
+export const createRecipeSchema = z.object({
+  title: titleField,
+  description: optionalBodyField(descriptionField),
+  instructions: instructionsField,
+  time: optionalBodyField(timeField),
+  categoryId: categoryIdField,
+  areaId: optionalBodyField(areaIdField),
+  ingredients: ingredientsField,
 });
 
 export type CreateRecipeInput = z.infer<typeof createRecipeSchema>;
+
+const blankToNull = (value: unknown) =>
+  typeof value === "string" && value.trim() === "" ? null : value;
+
+// PATCH: an absent field stays unchanged, null or a blank string clears a nullable column.
+const clearableBodyField = <T extends z.ZodType>(schema: T) =>
+  z.preprocess(blankToNull, schema.nullable().optional());
+
+// The current photo URL sent back by the form is ignored; the new photo comes as a file.
+const thumbBodyValue = (value: unknown) =>
+  typeof value === "string" && value.trim() !== ""
+    ? undefined
+    : blankToNull(value);
+
+export const updateRecipeBodySchema = z.object({
+  title: titleField.optional(),
+  description: clearableBodyField(descriptionField),
+  instructions: instructionsField.optional(),
+  time: clearableBodyField(timeField),
+  categoryId: categoryIdField.optional(),
+  areaId: clearableBodyField(areaIdField),
+  ingredients: ingredientsField.optional(),
+  thumb: z.preprocess(thumbBodyValue, z.null().optional()),
+});
+
+// Express 5 leaves req.body undefined when a PATCH has no body.
+export const updateRecipeSchema = z.preprocess(
+  (value) => value ?? {},
+  updateRecipeBodySchema,
+);
+
+export type UpdateRecipeInput = z.infer<typeof updateRecipeSchema>;
