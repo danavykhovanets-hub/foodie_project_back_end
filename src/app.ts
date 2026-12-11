@@ -22,6 +22,7 @@ import authRouter from "./routes/authRouter.ts";
 import usersRouter from "./routes/usersRouter.ts";
 import recipesRouter from "./routes/recipesRouter.ts";
 import areasRouter from "./routes/areasRouter.ts";
+import categoriesRouter from "./routes/categoriesRouter.ts";
 
 const app = express();
 
@@ -39,21 +40,21 @@ app.use(helmet());
 
 // Only origins listed in ALLOWED_ORIGINS (comma-separated) may call the API from a browser.
 const allowedOrigins = (process.env.ALLOWED_ORIGINS ?? "")
-  .split(",")
-  .map((origin) => origin.trim())
-  .filter(Boolean);
+    .split(",")
+    .map((origin) => origin.trim())
+    .filter(Boolean);
 
 app.use(
-  cors({
-    origin: (origin, callback) => {
-      // Requests without an Origin header (Postman, curl, server-to-server) are allowed.
-      if (!origin || allowedOrigins.includes(origin)) {
-        return callback(null, true);
-      }
-      callback(createHttpError(403, "Not allowed by CORS"));
-    },
-    credentials: true,
-  }),
+    cors({
+        origin: (origin, callback) => {
+            // Requests without an Origin header (Postman, curl, server-to-server) are allowed.
+            if (!origin || allowedOrigins.includes(origin)) {
+                return callback(null, true);
+            }
+            callback(createHttpError(403, "Not allowed by CORS"));
+        },
+        credentials: true,
+    }),
 );
 
 // Global rate limit: max 100 requests per IP per 15 minutes on all routes.
@@ -65,9 +66,9 @@ app.use(express.json());
 app.use(cookieParser());
 const openApiDocument = generateOpenApiDocument();
 app.use(
-  "/api-docs",
-  swaggerUi.serve,
-  swaggerUi.setup(openApiDocument, swaggerOptions),
+    "/api-docs",
+    swaggerUi.serve,
+    swaggerUi.setup(openApiDocument, swaggerOptions),
 );
 
 // --- Routes go here ---
@@ -80,7 +81,10 @@ app.use("/recipes", recipesRouter);
 app.use("/areas", areasRouter);
 
 app.use("/testimonials", testimonialsRouter);
+
 app.use("/ingredients", ingredientsRouter);
+
+app.use("/categories", categoriesRouter);
 
 app.use(notFoundHandler);
 app.use(errorHandler);
