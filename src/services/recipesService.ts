@@ -5,17 +5,28 @@ import type { Prisma } from "../../generated/prisma/client.ts";
 import {
   AREA_NOT_FOUND_MESSAGE,
   CATEGORY_NOT_FOUND_MESSAGE,
+  FAVORITE_ALREADY_EXISTS_MESSAGE,
+  FAVORITE_NOT_FOUND_MESSAGE,
   INGREDIENT_NOT_FOUND_MESSAGE,
+  RECIPE_FORBIDDEN_MESSAGE,
+  RECIPE_NOT_FOUND_MESSAGE,
 } from "../constants/recipes.ts";
 import { buildPaginationMeta, getSkip } from "../utils/pagination.ts";
-import { getPreviewUrl, getRecipeImageUrl } from "./cloudinary.ts";
+import {
+  deleteFromCloudinary,
+  getPreviewUrl,
+  getRecipeImageUrl,
+  uploadToCloudinary,
+} from "./cloudinary.ts";
 import type {
+  CreateRecipeInput,
   PopularRecipes,
   PopularRecipesQuery,
   RecipeDetails,
   RecipePreview,
   RecipesPage,
   RecipesQuery,
+  UpdateRecipeInput,
 } from "../validators/recipesValidator.ts";
 
 const recipeDetailsSelect = {
@@ -37,6 +48,24 @@ const recipeDetailsSelect = {
   },
 } satisfies Prisma.RecipeSelect;
 
+type RecipeDetailsRow = Prisma.RecipeGetPayload<{
+  select: typeof recipeDetailsSelect;
+}>;
+
+const toRecipeDetails = ({
+  ingredients,
+  thumb,
+  thumbPublicId,
+  ...rest
+}: RecipeDetailsRow): RecipeDetails => ({
+  ...rest,
+  thumb: getRecipeImageUrl(thumb, thumbPublicId),
+  ingredients: ingredients.map(({ measure, ingredient }) => ({
+    ...ingredient,
+    measure,
+  })),
+});
+
 export const getRecipeById = async (
   id: string,
 ): Promise<RecipeDetails | null> => {
@@ -45,18 +74,66 @@ export const getRecipeById = async (
     select: recipeDetailsSelect,
   });
 
-  if (!recipe) return null;
+  return recipe && toRecipeDetails(recipe);
+};
 
-  const { ingredients, thumb, thumbPublicId, ...rest } = recipe;
+const assertRecipeExists = async (id: string) => {
+  const recipe = await prisma.recipe.findUnique({
+    where: { id },
+    select: { id: true },
+  });
 
-  return {
-    ...rest,
-    thumb: getRecipeImageUrl(thumb, thumbPublicId),
-    ingredients: ingredients.map(({ measure, ingredient }) => ({
-      ...ingredient,
-      measure,
-    })),
-  };
+  if (!recipe) {
+    throw createHttpError(404, RECIPE_NOT_FOUND_MESSAGE);
+  }
+};
+
+export const addFavorite = async (userId: string, recipeId: string) => {
+  await assertRecipeExists(recipeId);
+
+  try {
+    await prisma.favorite.create({ data: { userId, recipeId } });
+  } catch (error) {
+    if ((error as { code?: string }).code === "P2002") {
+      throw createHttpError(409, FAVORITE_ALREADY_EXISTS_MESSAGE);
+    }
+    throw error;
+  }
+};
+
+export const removeFavorite = async (userId: string, recipeId: string) => {
+  const { count } = await prisma.favorite.deleteMany({
+    where: { userId, recipeId },
+  });
+
+  if (count === 0) {
+    await assertRecipeExists(recipeId);
+    throw createHttpError(404, FAVORITE_NOT_FOUND_MESSAGE);
+  }
+};
+
+export const getOwnedRecipe = async (id: string, userId: string) => {
+  const recipe = await prisma.recipe.findUnique({
+    where: { id },
+    select: { id: true, ownerId: true, thumbPublicId: true },
+  });
+
+  if (!recipe) {
+    throw createHttpError(404, RECIPE_NOT_FOUND_MESSAGE);
+  }
+
+  if (recipe.ownerId !== userId) {
+    throw createHttpError(403, RECIPE_FORBIDDEN_MESSAGE);
+  }
+
+  return recipe;
+};
+
+export const deleteRecipe = async (id: string, userId: string) => {
+  const { thumbPublicId } = await getOwnedRecipe(id, userId);
+
+  await prisma.recipe.delete({ where: { id } });
+  await deleteFromCloudinary(thumbPublicId);
 };
 
 export const recipePreviewSelect = {
@@ -86,7 +163,11 @@ const assertFiltersExist = async ({
   categoryId,
   areaId,
   ingredientId,
-}: Pick<RecipesQuery, "categoryId" | "areaId" | "ingredientId">) => {
+}: {
+  categoryId?: string;
+  areaId?: string | null;
+  ingredientId?: string;
+}) => {
   const [category, area, ingredient] = await Promise.all([
     categoryId &&
       prisma.category.findUnique({ where: { id: categoryId }, select: exists }),
@@ -107,6 +188,111 @@ const assertFiltersExist = async ({
   if (ingredientId && !ingredient) {
     throw createHttpError(400, INGREDIENT_NOT_FOUND_MESSAGE);
   }
+};
+
+const assertIngredientsExist = async (ids: string[]) => {
+  const found = await prisma.ingredient.findMany({
+    where: { id: { in: ids } },
+    select: exists,
+  });
+
+  if (found.length === ids.length) return;
+
+  const foundIds = new Set(found.map(({ id }) => id));
+  const missing = ids.filter((id) => !foundIds.has(id));
+
+  throw createHttpError(
+    400,
+    `${INGREDIENT_NOT_FOUND_MESSAGE}: ${missing.join(", ")}`,
+  );
+};
+
+export const createRecipe = async (
+  ownerId: string,
+  { ingredients, ...fields }: CreateRecipeInput,
+  filePath?: string,
+): Promise<RecipeDetails> => {
+  await Promise.all([
+    assertFiltersExist({
+      categoryId: fields.categoryId,
+      areaId: fields.areaId,
+    }),
+    assertIngredientsExist(ingredients.map(({ id }) => id)),
+  ]);
+
+  const image = filePath ? await uploadToCloudinary(filePath, "recipes") : null;
+
+  try {
+    const recipe = await prisma.recipe.create({
+      data: {
+        ...fields,
+        ownerId,
+        thumb: image?.url ?? null,
+        thumbPublicId: image?.publicId ?? null,
+        ingredients: {
+          create: ingredients.map(({ id, measure }) => ({
+            ingredientId: id,
+            measure,
+          })),
+        },
+      },
+      select: recipeDetailsSelect,
+    });
+
+    return toRecipeDetails(recipe);
+  } catch (error) {
+    if (image) await deleteFromCloudinary(image.publicId);
+    throw error;
+  }
+};
+
+export const updateRecipe = async (
+  id: string,
+  userId: string,
+  { ingredients, thumb, ...fields }: UpdateRecipeInput,
+  filePath?: string,
+): Promise<RecipeDetails> => {
+  const current = await getOwnedRecipe(id, userId);
+
+  await Promise.all([
+    assertFiltersExist({
+      categoryId: fields.categoryId,
+      areaId: fields.areaId,
+    }),
+    ingredients && assertIngredientsExist(ingredients.map(({ id }) => id)),
+  ]);
+
+  const image = filePath ? await uploadToCloudinary(filePath, "recipes") : null;
+  const clearThumb = thumb === null;
+
+  let recipe: RecipeDetailsRow;
+  try {
+    recipe = await prisma.recipe.update({
+      where: { id },
+      data: {
+        ...fields,
+        ...(image && { thumb: image.url, thumbPublicId: image.publicId }),
+        ...(clearThumb && { thumb: null, thumbPublicId: null }),
+        ...(ingredients && {
+          ingredients: {
+            deleteMany: {},
+            create: ingredients.map(({ id, measure }) => ({
+              ingredientId: id,
+              measure,
+            })),
+          },
+        }),
+      },
+      select: recipeDetailsSelect,
+    });
+  } catch (error) {
+    if (image) await deleteFromCloudinary(image.publicId);
+    throw error;
+  }
+
+  if (image || clearThumb) await deleteFromCloudinary(current.thumbPublicId);
+
+  return toRecipeDetails(recipe);
 };
 
 export const findRecipes = async ({

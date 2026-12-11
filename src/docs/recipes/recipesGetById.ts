@@ -11,11 +11,6 @@ import {
   recipeIdParamsSchema,
 } from "../../validators/recipesValidator.ts";
 
-const RecipeDetailsSchema = registry.register(
-  "RecipeDetails",
-  recipeDetailsSchema,
-);
-
 registry.registerPath({
   method: "get",
   path: "/recipes/{id}",
@@ -23,7 +18,7 @@ registry.registerPath({
   summary: "Get recipe details by id",
   request: { params: recipeIdParamsSchema },
   responses: {
-    ...showResponseType(200, "Recipe details", RecipeDetailsSchema),
+    ...showResponseType(200, "Recipe details", recipeDetailsSchema),
     ...showResponseType(
       400,
       "Invalid recipe id",
