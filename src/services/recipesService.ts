@@ -12,18 +12,12 @@ import {
   RECIPE_NOT_FOUND_MESSAGE,
 } from "../constants/recipes.ts";
 import { buildPaginationMeta, getSkip } from "../utils/pagination.ts";
-import {
-  deleteFromCloudinary,
-  getPreviewUrl,
-  getRecipeImageUrl,
-  uploadToCloudinary,
-} from "./cloudinary.ts";
+import { deleteFromCloudinary, uploadToCloudinary } from "./cloudinary.ts";
 import type {
   CreateRecipeInput,
   PopularRecipes,
   PopularRecipesQuery,
   RecipeDetails,
-  RecipePreview,
   RecipesPage,
   RecipesQuery,
   UpdateRecipeInput,
@@ -54,12 +48,9 @@ type RecipeDetailsRow = Prisma.RecipeGetPayload<{
 
 const toRecipeDetails = ({
   ingredients,
-  thumb,
-  thumbPublicId,
   ...rest
 }: RecipeDetailsRow): RecipeDetails => ({
   ...rest,
-  thumb: getRecipeImageUrl(thumb, thumbPublicId),
   ingredients: ingredients.map(({ measure, ingredient }) => ({
     ...ingredient,
     measure,
@@ -144,18 +135,6 @@ export const recipePreviewSelect = {
   thumbPublicId: true,
   owner: { select: { id: true, name: true, avatar: true } },
 } satisfies Prisma.RecipeSelect;
-
-type RecipePreviewRow = Prisma.RecipeGetPayload<{
-  select: typeof recipePreviewSelect;
-}>;
-
-export const toRecipePreview = (row: RecipePreviewRow): RecipePreview => ({
-  id: row.id,
-  title: row.title,
-  description: row.description,
-  preview: getPreviewUrl(row.thumb, row.thumbPublicId),
-  owner: row.owner,
-});
 
 const exists = { id: true } as const;
 
@@ -325,7 +304,7 @@ export const findRecipes = async ({
   }
 
   return {
-    data: rows.map(toRecipePreview),
+    data: rows,
     pagination: buildPaginationMeta(total, page, limit),
   };
 };
@@ -339,5 +318,5 @@ export const findPopularRecipes = async ({
     take: limit,
   });
 
-  return { data: rows.map(toRecipePreview) };
+  return { data: rows };
 };

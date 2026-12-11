@@ -1,6 +1,5 @@
 import { randomUUID } from "node:crypto";
 import request from "supertest";
-import { v2 as cloudinary } from "cloudinary";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import app from "../../../src/app.ts";
@@ -28,8 +27,6 @@ const ids = (body: { data: { id: string }[] }) => body.data.map((r) => r.id);
 
 describe("GET /recipes", () => {
   beforeAll(async () => {
-    cloudinary.config({ cloud_name: "test-cloud" });
-
     const [seedOwner, seedCategory] = await Promise.all([
       prisma.user.findFirstOrThrow({
         select: { id: true, name: true, avatar: true },
@@ -101,7 +98,7 @@ describe("GET /recipes", () => {
     await prisma.$disconnect();
   });
 
-  it("responds 200 with the first page of all recipes and preview cards only", async () => {
+  it("responds 200 with the first page of all recipes and cards only", async () => {
     const total = await prisma.recipe.count();
 
     const res = await request(app).get("/recipes");
@@ -119,7 +116,8 @@ describe("GET /recipes", () => {
         "description",
         "id",
         "owner",
-        "preview",
+        "thumb",
+        "thumbPublicId",
         "title",
       ]);
       expect(Object.keys(card.owner).sort()).toEqual(["avatar", "id", "name"]);
@@ -140,7 +138,8 @@ describe("GET /recipes", () => {
       id: recipeIds.r4,
       title: `Search r4 ${SUFFIX}`,
       description: "Fixture r4",
-      preview: expect.any(String),
+      thumb: "https://example.com/r4.jpg",
+      thumbPublicId: PUBLIC_ID,
       owner,
     });
   });
@@ -258,20 +257,6 @@ describe("GET /recipes", () => {
     expect(res.status).toBe(400);
     expect(res.body.error).toBe("Validation failed");
     expect(res.body.details).toHaveProperty(field);
-  });
-
-  it("builds preview from thumbPublicId via Cloudinary and falls back to thumb", async () => {
-    const res = await request(app).get(`/recipes?categoryId=${categoryId}`);
-    const previews = Object.fromEntries(
-      res.body.data.map((r: { id: string; preview: string }) => [r.id, r.preview]),
-    );
-
-    expect(previews[recipeIds.r4]).toMatch(
-      new RegExp(
-        `^https://res\\.cloudinary\\.com/test-cloud/image/upload/.*c_fill.*/${PUBLIC_ID}`,
-      ),
-    );
-    expect(previews[recipeIds.r1]).toBe("https://example.com/r1.jpg");
   });
 
   it("responds 500 when Prisma fails", async () => {
