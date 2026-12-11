@@ -134,10 +134,12 @@ export const userRecipePreviewSchema = recipePreviewSchema
   .omit({ owner: true })
   .openapi("UserRecipePreview");
 
-export const userRecipesPageSchema = z.object({
-  data: z.array(userRecipePreviewSchema),
-  pagination: paginationMetaSchema,
-});
+export const userRecipesPageSchema = z
+  .object({
+    data: z.array(userRecipePreviewSchema),
+    pagination: paginationMetaSchema,
+  })
+  .openapi("UserRecipesPage");
 
 export type UserRecipesPage = z.infer<typeof userRecipesPageSchema>;
 

@@ -59,6 +59,23 @@ export const getMyRecipes = async (req: Request, res: Response) => {
   res.json(page);
 };
 
+export const getFavoriteRecipes = async (req: Request, res: Response) => {
+  if (!req.user) {
+    showRequestWarningLog("Unauthorized request to get favorite recipes", req);
+    throw createHttpError(401, UNAUTHORIZED_MESSAGE);
+  }
+
+  const query = req.query as unknown as UserRecipesQuery;
+
+  const page = await recipesService.findFavoriteRecipes(req.user.id, query);
+
+  showRequestInfoLog("Favorite recipes fetched", req, {
+    ...query,
+    total: page.pagination.total,
+  });
+  res.json(page);
+};
+
 export const getRecipeById = async (req: Request, res: Response) => {
   const { id } = req.params as RecipeIdParams;
 

@@ -11,11 +11,6 @@ import {
   userRecipesQuerySchema,
 } from "../../validators/recipesValidator.ts";
 
-const UserRecipesPageSchema = registry.register(
-  "UserRecipesPage",
-  userRecipesPageSchema,
-);
-
 registry.registerPath({
   method: "get",
   path: "/recipes/my",
@@ -26,7 +21,7 @@ registry.registerPath({
   security: [{ bearerAuth: [] }],
   request: { query: userRecipesQuerySchema },
   responses: {
-    ...showResponseType(200, "Page of own recipes", UserRecipesPageSchema),
+    ...showResponseType(200, "Page of own recipes", userRecipesPageSchema),
     ...showResponseType(
       400,
       "Invalid query parameters",
