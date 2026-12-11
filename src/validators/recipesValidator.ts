@@ -52,13 +52,25 @@ const ownerSchema = z.object({
   avatar: z.string().nullable(),
 });
 
+const thumbSchema = z
+  .string()
+  .nullable()
+  .openapi({ description: "Original photo URL, without transformations" });
+
+const thumbPublicIdSchema = z.string().nullable().openapi({
+  description:
+    "Cloudinary public id of the photo: build a resized URL from it. null (seeded recipes, no photo): use thumb as is",
+  example: "foodies/recipes/abc123",
+});
+
 export const recipeDetailsSchema = z
   .object({
     id: z.string(),
     title: z.string(),
     description: z.string().nullable(),
     instructions: z.string(),
-    thumb: z.string().nullable(),
+    thumb: thumbSchema,
+    thumbPublicId: thumbPublicIdSchema,
     time: z.number().int().nullable().openapi({ description: "Minutes" }),
     category: refSchema,
     area: refSchema.nullable(),
@@ -84,7 +96,8 @@ export const recipePreviewSchema = z
     id: z.string(),
     title: z.string(),
     description: z.string().nullable(),
-    preview: z.string().nullable(),
+    thumb: thumbSchema,
+    thumbPublicId: thumbPublicIdSchema,
     owner: ownerSchema,
   })
   .openapi("RecipePreview");
