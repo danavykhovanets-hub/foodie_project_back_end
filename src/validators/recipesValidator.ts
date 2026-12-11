@@ -26,15 +26,27 @@ const intQuery = (max: number, defaultValue: number) =>
     z.coerce.number().int().min(1).max(max).default(defaultValue),
   );
 
+const paginationQuery = (defaultLimit: number) => ({
+  page: intQuery(RECIPES_MAX_PAGE, 1),
+  limit: intQuery(RECIPES_MAX_LIMIT, defaultLimit),
+});
+
 export const recipesQuerySchema = z.object({
   categoryId: optionalIdQuery("Invalid category id"),
   areaId: optionalIdQuery("Invalid area id"),
   ingredientId: optionalIdQuery("Invalid ingredient id"),
-  page: intQuery(RECIPES_MAX_PAGE, 1),
-  limit: intQuery(RECIPES_MAX_LIMIT, RECIPES_MAX_LIMIT),
+  ...paginationQuery(RECIPES_MAX_LIMIT),
 });
 
 export type RecipesQuery = z.infer<typeof recipesQuerySchema>;
+
+export const USER_RECIPES_DEFAULT_LIMIT = 9;
+
+export const userRecipesQuerySchema = z.object(
+  paginationQuery(USER_RECIPES_DEFAULT_LIMIT),
+);
+
+export type UserRecipesQuery = z.infer<typeof userRecipesQuerySchema>;
 
 export const POPULAR_RECIPES_DEFAULT_LIMIT = 4;
 
@@ -104,17 +116,30 @@ export const recipePreviewSchema = z
 
 export type RecipePreview = z.infer<typeof recipePreviewSchema>;
 
+const paginationMetaSchema = z.object({
+  total: z.number().int(),
+  page: z.number().int(),
+  totalPages: z.number().int(),
+  perPage: z.number().int(),
+});
+
 export const recipesPageSchema = z.object({
   data: z.array(recipePreviewSchema),
-  pagination: z.object({
-    total: z.number().int(),
-    page: z.number().int(),
-    totalPages: z.number().int(),
-    perPage: z.number().int(),
-  }),
+  pagination: paginationMetaSchema,
 });
 
 export type RecipesPage = z.infer<typeof recipesPageSchema>;
+
+export const userRecipePreviewSchema = recipePreviewSchema
+  .omit({ owner: true })
+  .openapi("UserRecipePreview");
+
+export const userRecipesPageSchema = z.object({
+  data: z.array(userRecipePreviewSchema),
+  pagination: paginationMetaSchema,
+});
+
+export type UserRecipesPage = z.infer<typeof userRecipesPageSchema>;
 
 export const popularRecipesSchema = z.object({
   data: z.array(recipePreviewSchema),
