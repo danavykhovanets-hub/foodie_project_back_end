@@ -1,5 +1,4 @@
 import request from "supertest";
-import { v2 as cloudinary } from "cloudinary";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import app from "../../../src/app.ts";
@@ -24,8 +23,6 @@ const byId = <T extends { id: string }>(a: T, b: T) => a.id.localeCompare(b.id);
 
 describe("GET /recipes/:id", () => {
   beforeAll(async () => {
-    cloudinary.config({ cloud_name: "test-cloud" });
-
     [owner, category, area, ingredients] = await Promise.all([
       prisma.user.findFirstOrThrow({
         select: { id: true, name: true, avatar: true },
@@ -92,7 +89,6 @@ describe("GET /recipes/:id", () => {
 
   afterEach(() => {
     vi.restoreAllMocks();
-    vi.unstubAllEnvs();
   });
 
   afterAll(async () => {
@@ -117,6 +113,7 @@ describe("GET /recipes/:id", () => {
       description: "Has every relation",
       instructions: "Mix and bake",
       thumb: "https://example.com/full.jpg",
+      thumbPublicId: null,
       time: 45,
       category,
       area,
@@ -153,37 +150,16 @@ describe("GET /recipes/:id", () => {
     expect(res.body.area).toBeNull();
     expect(res.body.description).toBeNull();
     expect(res.body.thumb).toBeNull();
+    expect(res.body.thumbPublicId).toBeNull();
     expect(res.body.time).toBeNull();
   });
 
-  it("returns a resized Cloudinary copy of an uploaded photo when optimization is on", async () => {
-    vi.stubEnv("CLOUDINARY_OPTIMIZE_RECIPE_IMAGE", "true");
-
+  it("returns the original photo URL and its Cloudinary public id of an uploaded photo", async () => {
     const res = await request(app).get(`/recipes/${uploadedRecipeId}`);
 
     expect(res.status).toBe(200);
-    expect(res.body.thumb).toMatch(
-      new RegExp(
-        `^https://res\\.cloudinary\\.com/test-cloud/image/upload/.*c_limit.*w_1408.*/${PUBLIC_ID}`,
-      ),
-    );
-    expect(res.body).not.toHaveProperty("thumbPublicId");
-  });
-
-  it("returns the original photo when optimization is off", async () => {
-    vi.stubEnv("CLOUDINARY_OPTIMIZE_RECIPE_IMAGE", "false");
-
-    const res = await request(app).get(`/recipes/${uploadedRecipeId}`);
-
     expect(res.body.thumb).toBe(UPLOADED_THUMB);
-  });
-
-  it("returns the original thumb of a seeded recipe even when optimization is on", async () => {
-    vi.stubEnv("CLOUDINARY_OPTIMIZE_RECIPE_IMAGE", "true");
-
-    const res = await request(app).get(`/recipes/${fullRecipeId}`);
-
-    expect(res.body.thumb).toBe("https://example.com/full.jpg");
+    expect(res.body.thumbPublicId).toBe(PUBLIC_ID);
   });
 
   it("responds 404 when the recipe does not exist", async () => {

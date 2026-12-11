@@ -154,6 +154,7 @@ describe("POST /recipes", () => {
     expect(response.body).toMatchObject({
       title: "Borscht",
       description: "Beet soup",
+      thumbPublicId: uploadedPublicId,
       instructions: "Boil the beets",
       time: 90,
       category: { id: categoryId },
@@ -199,6 +200,7 @@ describe("POST /recipes", () => {
     expect(response.status).toBe(201);
     expect(response.body).toMatchObject({
       thumb: null,
+      thumbPublicId: null,
       description: null,
       time: null,
       area: null,

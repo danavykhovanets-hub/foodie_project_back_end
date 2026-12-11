@@ -281,6 +281,7 @@ describe("PATCH /recipes/:id", () => {
 
     expect(response.status).toBe(200);
     expect(response.body.thumb).toBeNull();
+    expect(response.body.thumbPublicId).toBeNull();
     expect(await findRecipe(recipeId)).toMatchObject({
       thumb: null,
       thumbPublicId: null,

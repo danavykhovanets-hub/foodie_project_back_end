@@ -70,7 +70,7 @@ describe("GET /recipes/popular", () => {
     await prisma.$disconnect();
   });
 
-  it("responds 200 with 4 preview cards by default", async () => {
+  it("responds 200 with 4 cards by default", async () => {
     const res = await request(app).get("/recipes/popular");
 
     expect(res.status).toBe(200);
@@ -81,7 +81,8 @@ describe("GET /recipes/popular", () => {
         "description",
         "id",
         "owner",
-        "preview",
+        "thumb",
+        "thumbPublicId",
         "title",
       ]);
       expect(Object.keys(card.owner).sort()).toEqual(["avatar", "id", "name"]);
@@ -99,7 +100,8 @@ describe("GET /recipes/popular", () => {
       id: recipeIds.top,
       title: `Popular top ${SUFFIX}`,
       description: "Fixture top",
-      preview: "https://example.com/top.jpg",
+      thumb: "https://example.com/top.jpg",
+      thumbPublicId: null,
       owner,
     });
   });
