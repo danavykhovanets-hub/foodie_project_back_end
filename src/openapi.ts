@@ -9,17 +9,18 @@ import "./docs/recipes/index.ts";
 import "./docs/users/index.ts";
 import "./docs/testimonials/index.ts";
 import "./docs/ingredients/ingredientsDocs.ts";
+import "./docs/categories/index.ts";
 
 export function generateOpenApiDocument() {
-  const generator = new OpenApiGeneratorV3(registry.definitions);
+    const generator = new OpenApiGeneratorV3(registry.definitions);
 
-  return generator.generateDocument({
-    openapi: "3.0.0",
-    info: {
-      title: "Your API",
-      version: "1.0.0",
-      description: "REST API for your project",
-    },
-    servers: [{ url: "http://localhost:3000" }],
-  });
+    return generator.generateDocument({
+        openapi: "3.0.0",
+        info: {
+            title: "Your API",
+            version: "1.0.0",
+            description: "REST API for your project",
+        },
+        servers: [{ url: "http://localhost:3000" }],
+    });
 }
