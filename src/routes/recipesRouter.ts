@@ -4,6 +4,8 @@ import {
   getRecipes,
   getPopularRecipes,
   getRecipeById,
+  getMyRecipes,
+  getFavoriteRecipes,
   createRecipe,
   addFavorite,
   removeFavorite,
@@ -23,6 +25,7 @@ import {
   recipeIdParamsSchema,
   recipesQuerySchema,
   updateRecipeSchema,
+  userRecipesQuerySchema,
 } from "../validators/recipesValidator.ts";
 
 const recipesRouter = Router();
@@ -39,6 +42,18 @@ recipesRouter.get(
   "/popular",
   validateQuery(popularRecipesQuerySchema),
   getPopularRecipes,
+);
+recipesRouter.get(
+  "/my",
+  authenticate,
+  validateQuery(userRecipesQuerySchema),
+  getMyRecipes,
+);
+recipesRouter.get(
+  "/favorites",
+  authenticate,
+  validateQuery(userRecipesQuerySchema),
+  getFavoriteRecipes,
 );
 recipesRouter.get("/:id", validateParams(recipeIdParamsSchema), getRecipeById);
 recipesRouter.post(

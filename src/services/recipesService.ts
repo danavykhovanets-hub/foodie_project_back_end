@@ -21,6 +21,8 @@ import type {
   RecipesPage,
   RecipesQuery,
   UpdateRecipeInput,
+  UserRecipesPage,
+  UserRecipesQuery,
 } from "../validators/recipesValidator.ts";
 
 const recipeDetailsSelect = {
@@ -319,4 +321,55 @@ export const findPopularRecipes = async ({
   });
 
   return { data: rows };
+};
+
+const userRecipePreviewSelect = {
+  id: true,
+  title: true,
+  description: true,
+  thumb: true,
+  thumbPublicId: true,
+} satisfies Prisma.RecipeSelect;
+
+export const findOwnRecipes = async (
+  ownerId: string,
+  { page, limit }: UserRecipesQuery,
+): Promise<UserRecipesPage> => {
+  const where: Prisma.RecipeWhereInput = { ownerId };
+
+  const [total, rows] = await Promise.all([
+    prisma.recipe.count({ where }),
+    prisma.recipe.findMany({
+      where,
+      select: userRecipePreviewSelect,
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      skip: getSkip(page, limit),
+      take: limit,
+    }),
+  ]);
+
+  return { data: rows, pagination: buildPaginationMeta(total, page, limit) };
+};
+
+export const findFavoriteRecipes = async (
+  userId: string,
+  { page, limit }: UserRecipesQuery,
+): Promise<UserRecipesPage> => {
+  const where: Prisma.FavoriteWhereInput = { userId };
+
+  const [total, rows] = await Promise.all([
+    prisma.favorite.count({ where }),
+    prisma.favorite.findMany({
+      where,
+      select: { recipe: { select: userRecipePreviewSelect } },
+      orderBy: [{ createdAt: "desc" }, { recipeId: "desc" }],
+      skip: getSkip(page, limit),
+      take: limit,
+    }),
+  ]);
+
+  return {
+    data: rows.map(({ recipe }) => recipe),
+    pagination: buildPaginationMeta(total, page, limit),
+  };
 };

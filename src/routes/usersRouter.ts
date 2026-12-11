@@ -28,6 +28,7 @@ usersRouter.get(
 );
 usersRouter.post(
   "/:id/follow",
+  authenticate,
   validateParams(userIdParamsSchema),
   followUser,
 );

@@ -64,3 +64,9 @@ export const userPublicProfileSchema = z.object({
 });
 
 export type UserPublicProfile = z.infer<typeof userPublicProfileSchema>;
+
+export const followResponseSchema = z.object({
+  followingId: z.string().openapi({
+    example: "64c8d958249fae54bae90bb8",
+  }),
+});
