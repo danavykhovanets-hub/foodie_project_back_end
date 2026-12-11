@@ -5,6 +5,8 @@ import type {
   UserDetails,
   UserPublicProfile,
 } from "../validators/usersValidator.ts";
+import createHttpError from "http-errors";
+import { FOLLOW_NOT_FOUND_MESSAGE } from "../constants/users.ts";
 
 const currentUserSelect = {
   id: true,
@@ -100,4 +102,14 @@ export const getFollowing = async (
   });
 
   return follows.map(({ following }) => following);
+};
+
+export const unfollowUser = async (followerId: string, followingId: string) => {
+  const { count } = await prisma.follow.deleteMany({
+    where: { followerId, followingId },
+  });
+
+  if (count === 0) {
+    throw createHttpError(404, FOLLOW_NOT_FOUND_MESSAGE);
+  }
 };

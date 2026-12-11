@@ -2,3 +2,4 @@ export * as currentUserOpenAPI from "./usersCurrentUser.ts";
 export * as followersOpenAPI from "./usersFollowers.ts";
 export * as followingOpenAPI from "./usersFollowing.ts";
 export * as userByIdOpenAPI from "./usersGetById.ts";
+export * as unfollowUserOpenAPI from "./usersUnfollow.ts";
