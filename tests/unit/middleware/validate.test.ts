@@ -4,7 +4,7 @@ import {
   validateBody,
   validateQuery,
   validateParams,
-} from "../src/middleware/validate.ts";
+} from "../../../src/middleware/validate.ts";
 
 const makeRes = () => {
   const res: any = {};
