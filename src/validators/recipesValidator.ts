@@ -40,6 +40,14 @@ export const recipesQuerySchema = z.object({
 
 export type RecipesQuery = z.infer<typeof recipesQuerySchema>;
 
+export const USER_RECIPES_DEFAULT_LIMIT = 9;
+
+export const userRecipesQuerySchema = z.object(
+  paginationQuery(USER_RECIPES_DEFAULT_LIMIT),
+);
+
+export type UserRecipesQuery = z.infer<typeof userRecipesQuerySchema>;
+
 export const POPULAR_RECIPES_DEFAULT_LIMIT = 4;
 
 export const popularRecipesQuerySchema = z.object({
@@ -121,6 +129,17 @@ export const recipesPageSchema = z.object({
 });
 
 export type RecipesPage = z.infer<typeof recipesPageSchema>;
+
+export const userRecipePreviewSchema = recipePreviewSchema
+  .omit({ owner: true })
+  .openapi("UserRecipePreview");
+
+export const userRecipesPageSchema = z.object({
+  data: z.array(userRecipePreviewSchema),
+  pagination: paginationMetaSchema,
+});
+
+export type UserRecipesPage = z.infer<typeof userRecipesPageSchema>;
 
 export const popularRecipesSchema = z.object({
   data: z.array(recipePreviewSchema),
