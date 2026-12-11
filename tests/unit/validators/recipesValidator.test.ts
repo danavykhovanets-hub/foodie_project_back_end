@@ -7,6 +7,7 @@ import {
   recipeIdParamsSchema,
   recipesQuerySchema,
   updateRecipeSchema,
+  userRecipesQuerySchema,
 } from "../../../src/validators/recipesValidator.ts";
 
 describe("recipeIdParamsSchema", () => {
@@ -98,6 +99,25 @@ describe("popularRecipesQuerySchema", () => {
 
   it.each(["0", "13", "1.5", "abc"])("rejects limit=%s", (limit) => {
     expect(popularRecipesQuerySchema.safeParse({ limit }).success).toBe(false);
+  });
+});
+
+describe("userRecipesQuerySchema", () => {
+  it.each([
+    ["absent", {}],
+    ["empty", { page: "", limit: "" }],
+  ])("defaults to page 1 and limit 9 when %s", (_label, query) => {
+    expect(userRecipesQuerySchema.parse(query)).toEqual({ page: 1, limit: 9 });
+  });
+
+  it("coerces page and limit and drops search filters", () => {
+    expect(
+      userRecipesQuerySchema.parse({
+        page: "2",
+        limit: "12",
+        categoryId: "6462a8f74c3d0ddd28897fcd",
+      }),
+    ).toEqual({ page: 2, limit: 12 });
   });
 });
 
