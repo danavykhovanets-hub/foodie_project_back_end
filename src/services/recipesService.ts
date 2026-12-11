@@ -350,3 +350,26 @@ export const findOwnRecipes = async (
 
   return { data: rows, pagination: buildPaginationMeta(total, page, limit) };
 };
+
+export const findFavoriteRecipes = async (
+  userId: string,
+  { page, limit }: UserRecipesQuery,
+): Promise<UserRecipesPage> => {
+  const where: Prisma.FavoriteWhereInput = { userId };
+
+  const [total, rows] = await Promise.all([
+    prisma.favorite.count({ where }),
+    prisma.favorite.findMany({
+      where,
+      select: { recipe: { select: userRecipePreviewSelect } },
+      orderBy: [{ createdAt: "desc" }, { recipeId: "desc" }],
+      skip: getSkip(page, limit),
+      take: limit,
+    }),
+  ]);
+
+  return {
+    data: rows.map(({ recipe }) => recipe),
+    pagination: buildPaginationMeta(total, page, limit),
+  };
+};

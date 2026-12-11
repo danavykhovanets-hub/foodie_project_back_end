@@ -5,6 +5,7 @@ import {
   getPopularRecipes,
   getRecipeById,
   getMyRecipes,
+  getFavoriteRecipes,
   createRecipe,
   addFavorite,
   removeFavorite,
@@ -47,6 +48,12 @@ recipesRouter.get(
   authenticate,
   validateQuery(userRecipesQuerySchema),
   getMyRecipes,
+);
+recipesRouter.get(
+  "/favorites",
+  authenticate,
+  validateQuery(userRecipesQuerySchema),
+  getFavoriteRecipes,
 );
 recipesRouter.get("/:id", validateParams(recipeIdParamsSchema), getRecipeById);
 recipesRouter.post(
