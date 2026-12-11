@@ -7,10 +7,12 @@ import type {
 } from "../validators/usersValidator.ts";
 
 import createHttpError from "http-errors";
+
 import {
   USER_NOT_FOUND_MESSAGE,
   SELF_FOLLOW_MESSAGE,
   FOLLOW_ALREADY_EXISTS_MESSAGE,
+  FOLLOW_NOT_FOUND_MESSAGE,
 } from "../constants/users.ts";
 
 const currentUserSelect = {
@@ -109,7 +111,10 @@ export const getFollowing = async (
   return follows.map(({ following }) => following);
 };
 
-export const followUser = async (followerId: string, followingId: string) => {
+export const followUser = async (
+  followerId: string,
+  followingId: string,
+) => {
   if (followerId === followingId) {
     throw createHttpError(400, SELF_FOLLOW_MESSAGE);
   }
@@ -133,5 +138,18 @@ export const followUser = async (followerId: string, followingId: string) => {
     }
 
     throw error;
+  }
+};
+
+export const unfollowUser = async (
+  followerId: string,
+  followingId: string,
+) => {
+  const { count } = await prisma.follow.deleteMany({
+    where: { followerId, followingId },
+  });
+
+  if (count === 0) {
+    throw createHttpError(404, FOLLOW_NOT_FOUND_MESSAGE);
   }
 };

@@ -34,6 +34,7 @@ usersRouter.post(
 );
 usersRouter.delete(
   "/:id/follow",
+  authenticate,
   validateParams(userIdParamsSchema),
   unfollowUser,
 );
