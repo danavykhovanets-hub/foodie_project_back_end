@@ -4,21 +4,37 @@ import {
   getRecipes,
   getPopularRecipes,
   getRecipeById,
+  createRecipe,
   addFavorite,
   removeFavorite,
   deleteRecipe,
+  updateRecipe,
 } from "../controllers/recipesController.ts";
 import authenticate from "../middleware/authenticate.ts";
-import { validateParams, validateQuery } from "../middleware/validate.ts";
+import { uploadImage } from "../middleware/upload.ts";
 import {
+  validateBody,
+  validateParams,
+  validateQuery,
+} from "../middleware/validate.ts";
+import {
+  createRecipeSchema,
   popularRecipesQuerySchema,
   recipeIdParamsSchema,
   recipesQuerySchema,
+  updateRecipeSchema,
 } from "../validators/recipesValidator.ts";
 
 const recipesRouter = Router();
 
 recipesRouter.get("/", validateQuery(recipesQuerySchema), getRecipes);
+recipesRouter.post(
+  "/",
+  authenticate,
+  uploadImage("thumb"),
+  validateBody(createRecipeSchema),
+  createRecipe,
+);
 recipesRouter.get(
   "/popular",
   validateQuery(popularRecipesQuerySchema),
@@ -36,6 +52,14 @@ recipesRouter.delete(
   authenticate,
   validateParams(recipeIdParamsSchema),
   removeFavorite,
+);
+recipesRouter.patch(
+  "/:id",
+  authenticate,
+  validateParams(recipeIdParamsSchema),
+  uploadImage("thumb"),
+  validateBody(updateRecipeSchema),
+  updateRecipe,
 );
 recipesRouter.delete(
   "/:id",
