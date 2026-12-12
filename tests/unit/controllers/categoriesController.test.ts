@@ -53,17 +53,10 @@ describe("Categories controller: get categories", () => {
     });
 
     // Verify service errors propagate without sending response or success log.
-    it("passes service errors on to the error handler", async () => {
-        getCategoriesMock.mockRejectedValue(
-            Object.assign(new Error("Failed to retrieve categories"), {
-                status: 500,
-            }),
-        );
+  it("passes service errors on to the error handler", async () => {
+    getCategoriesMock.mockRejectedValue(new Error("Database error"));
 
-        await expect(getCategories(req, res)).rejects.toMatchObject({
-            status: 500,
-        });
-        expect(json).not.toHaveBeenCalled();
-        expect(showRequestInfoLog).not.toHaveBeenCalled();
-    });
-});
+    await expect(getCategories(req, res)).rejects.toThrow("Database error");
+    expect(json).not.toHaveBeenCalled();
+    expect(showRequestInfoLog).not.toHaveBeenCalled();
+  });
