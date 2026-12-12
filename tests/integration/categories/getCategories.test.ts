@@ -34,6 +34,12 @@ describe("GET /categories", () => {
         expect(response.body).toEqual(expectedCategories);
     });
 
+     expect(response.body).toHaveLength(15);
+        for (const category of response.body) {
+            expect(category.image).toMatch(/^https:\/\/res\.cloudinary\.com\//);
+        }
+    });
+
     // Verify database failure produces HTTP 500 JSON error response.
     it("returns 500 when the database query fails", async () => {
         vi.spyOn(prisma.category, "findMany").mockRejectedValueOnce(
