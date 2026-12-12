@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { Request, Response, NextFunction } from "express";
+import { showRequestWarningLog } from "../utils/loggers.ts";
 
 type Source = "body" | "query" | "params";
 
@@ -20,9 +21,16 @@ const validate = (source: Source, schema: z.ZodType) => {
       const result = schema.safeParse(req[source]);
 
       if (!result.success) {
+        const details = formatIssues(result.error, source);
+        // Log only the source and field names, never values (passwords, tokens).
+        showRequestWarningLog("Validation failed", req, undefined, {
+          source,
+          fields: Object.keys(details),
+        });
+
         return res.status(400).json({
           error: "Validation failed",
-          details: formatIssues(result.error, source),
+          details,
         });
       }
 
