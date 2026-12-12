@@ -13,10 +13,17 @@ import authenticate from "../middleware/authenticate.ts";
 import { validateParams } from "../middleware/validate.ts";
 import { userIdParamsSchema } from "../validators/usersValidator.ts";
 
+import { uploadImage } from "../middleware/upload.ts";
+
 const usersRouter = Router();
 
 usersRouter.get("/me", authenticate, getCurrentUser);
-usersRouter.patch("/me/avatar", updateAvatar);
+usersRouter.patch(
+  "/me/avatar",
+  authenticate,
+  uploadImage("avatar"),
+  updateAvatar,
+);
 usersRouter.get("/me/followers", authenticate, getFollowers);
 usersRouter.get("/me/following", authenticate, getFollowing);
 
