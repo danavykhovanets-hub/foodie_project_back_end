@@ -6,6 +6,9 @@
   "author": "",
   "license": "ISC",
   "type": "module",
+  "scarfSettings": {
+    "enabled": false
+  },
   "scripts": {
     "start": "tsx index.ts",
     "dev": "tsx --watch index.ts",

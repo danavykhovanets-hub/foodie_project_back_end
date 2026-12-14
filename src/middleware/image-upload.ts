@@ -3,9 +3,9 @@ import { fileURLToPath } from "node:url";
 import type { RequestHandler } from "express";
 import createHttpError from "http-errors";
 import multer from "multer";
-import type { Logger } from "pino";
 
 import { isSupportedImageType, validateImage } from "../utils/image-validation.ts";
+import { showRequestErrorLog } from "../utils/loggers.ts";
 import { createUploadDirectory, removeUploadDirectory } from "../utils/temporary-uploads.ts";
 
 const maxTextFieldSize = 32 * 1024;
@@ -14,7 +14,6 @@ const maxRecipeTextFields = 64;
 const defaultUploadDirectory = fileURLToPath(new URL("../../uploads/", import.meta.url));
 
 interface ImageUploadOptions {
-  logger: Pick<Logger, "error">;
   maxFileSize?: number;
   uploadDirectory?: string;
 }
@@ -35,10 +34,9 @@ function normalizeUploadError(error: unknown, maxFileSize: number) {
 }
 
 export function createImageUploadMiddleware({
-  logger,
   maxFileSize = 5 * 1024 * 1024,
   uploadDirectory = defaultUploadDirectory,
-}: ImageUploadOptions) {
+}: ImageUploadOptions = {}) {
   if (!Number.isSafeInteger(maxFileSize) || maxFileSize < 1) {
     throw new RangeError("maxFileSize must be a positive integer");
   }
@@ -51,7 +49,7 @@ export function createImageUploadMiddleware({
         try {
           await removeUploadDirectory(directory);
         } catch (error) {
-          logger.error({ err: error }, "Failed to clean up temporary image uploads");
+          showRequestErrorLog("Failed to clean up temporary image uploads", req, error);
         }
       }
 

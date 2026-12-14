@@ -233,7 +233,7 @@ npx prisma migrate deploy
 
 ## Завантаження зображень
 
-`createImageUploadMiddleware({ logger })` з `src/middleware/image-upload.ts`
+`createImageUploadMiddleware()` з `src/middleware/image-upload.ts`
 повертає `uploadAvatar` та `uploadRecipeImage`. У приватному маршруті
 підключіть middleware після авторизації та перед валідацією тіла запиту.
 

@@ -11,6 +11,11 @@ import request from "supertest";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createImageUploadMiddleware } from "../../../src/middleware/image-upload.ts";
+import { showRequestErrorLog } from "../../../src/utils/loggers.ts";
+
+vi.mock("../../../src/utils/loggers.ts", () => ({
+  showRequestErrorLog: vi.fn(),
+}));
 
 const png = readFileSync(new URL("../../fixtures/upload.png", import.meta.url));
 const jpeg = readFileSync(new URL("../../fixtures/upload.jpg", import.meta.url));
@@ -23,22 +28,16 @@ const formats = [
 const maxFileSize = 1024;
 const pngAttachment = { filename: "image.png", contentType: "image/png" };
 
-function createLogger() {
-  return { error: vi.fn() };
-}
-
 describe("image upload middleware", () => {
   let directory: string;
   let app: express.Express;
   let stagedAvatar: Express.Multer.File | undefined;
-  let logger: ReturnType<typeof createLogger>;
 
   beforeEach(async () => {
     directory = await mkdtemp(join(tmpdir(), "foodies-test-"));
-    logger = createLogger();
+    vi.mocked(showRequestErrorLog).mockClear();
     stagedAvatar = undefined;
     const { uploadAvatar, uploadRecipeImage } = createImageUploadMiddleware({
-      logger,
       maxFileSize,
       uploadDirectory: directory,
     });
@@ -69,7 +68,7 @@ describe("image upload middleware", () => {
   afterEach(async () => {
     try {
       await vi.waitFor(async () => expect(await readdir(directory)).toEqual([]));
-      expect(logger.error).not.toHaveBeenCalled();
+      expect(showRequestErrorLog).not.toHaveBeenCalled();
     } finally {
       await rm(directory, { recursive: true, force: true });
     }
