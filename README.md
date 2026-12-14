@@ -4,6 +4,12 @@ REST API для застосунку рецептів Foodies (фінальни�
 
 **Стек:** Node.js, Express 5, TypeScript, PostgreSQL, Prisma 7, Zod, JWT, Cloudinary, Swagger.
 
+## Деплой
+
+- Swagger: [foodie-project-back-ends.onrender.com/api-docs](https://foodie-project-back-ends.onrender.com/api-docs/)
+- Deploy main: [foodie-project-back-ends.onrender.com](http://foodie-project-back-ends.onrender.com)
+- Deploy test request: [foodie-project-back-ends.onrender.com/categories](https://foodie-project-back-ends.onrender.com/categories)
+
 ## Швидкий старт
 
 1. Встановіть залежності:
@@ -29,19 +35,25 @@ REST API для застосунку рецептів Foodies (фінальни�
 
    `JWT_SECRET` і `TEST_JWT_SECRET` — будь-які довгі випадкові рядки, наприклад з `openssl rand -hex 32`.
 
-4. Застосуйте міграції (створить таблиці й згенерує Prisma Client):
+4. Застосуйте міграції:
 
    ```bash
    npx prisma migrate dev
    ```
 
-5. Заповніть базу стартовими даними:
+5. Згенеруйте Prisma Client:
+
+   ```bash
+   npm run prisma:generate
+   ```
+
+6. Заповніть базу стартовими даними:
 
    ```bash
    npx prisma db seed
    ```
 
-6. Запустіть сервер:
+7. Запустіть сервер:
 
    ```bash
    npm run dev
@@ -227,3 +239,35 @@ npm run prisma:migrate -- --name коротка-назва-зміни
 ├── uploads/               # тимчасові файли перед завантаженням у Cloudinary
 └── docker-compose.yml     # локальні бази для розробки й тестів
 ```
+
+## API-маршрути
+
+`Авторизований` означає, що потрібен access token. Для `refresh` потрібен refresh token у cookie.
+
+| Метод | Маршрут | Доступ | Опис |
+| ----- | ------- | ------ | ---- |
+| POST | `/auth/register` | Публічний | Реєструє користувача |
+| POST | `/auth/login` | Публічний | Авторизує користувача |
+| POST | `/auth/refresh` | Публічний* | Оновлює access token |
+| POST | `/auth/logout` | Авторизований | Завершує сесію |
+| GET | `/users/me` | Авторизований | Повертає профіль поточного користувача |
+| PATCH | `/users/me/avatar` | Авторизований | Оновлює аватар |
+| GET | `/users/me/followers` | Авторизований | Повертає підписників поточного користувача |
+| GET | `/users/me/following` | Авторизований | Повертає список підписок поточного користувача |
+| GET | `/users/:id` | Авторизований | Повертає профіль користувача |
+| POST | `/users/:id/follow` | Авторизований | Підписується на користувача |
+| DELETE | `/users/:id/follow` | Авторизований | Відписується від користувача |
+| GET | `/recipes` | Публічний | Повертає рецепти з фільтрами та пагінацією |
+| POST | `/recipes` | Авторизований | Створює рецепт |
+| GET | `/recipes/popular` | Публічний | Повертає популярні рецепти |
+| GET | `/recipes/my` | Авторизований | Повертає рецепти поточного користувача |
+| GET | `/recipes/favorites` | Авторизований | Повертає обрані рецепти |
+| GET | `/recipes/:id` | Публічний | Повертає рецепт за ID |
+| POST | `/recipes/:id/favorite` | Авторизований | Додає рецепт в обране |
+| DELETE | `/recipes/:id/favorite` | Авторизований | Видаляє рецепт з обраного |
+| PATCH | `/recipes/:id` | Авторизований | Оновлює рецепт |
+| DELETE | `/recipes/:id` | Авторизований | Видаляє рецепт |
+| GET | `/areas` | Публічний | Повертає список регіонів |
+| GET | `/categories` | Публічний | Повертає список категорій |
+| GET | `/ingredients` | Публічний | Повертає список інгредієнтів |
+| GET | `/testimonials` | Публічний | Повертає відгуки |
