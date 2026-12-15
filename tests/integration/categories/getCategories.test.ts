@@ -32,9 +32,7 @@ describe("GET /categories", () => {
         expect(expectedCategories.length).toBeGreaterThan(0);
         expect(response.body).toHaveLength(expectedCategories.length);
         expect(response.body).toEqual(expectedCategories);
-    });
-
-     expect(response.body).toHaveLength(15);
+        expect(response.body).toHaveLength(15);
         for (const category of response.body) {
             expect(category.image).toMatch(/^https:\/\/res\.cloudinary\.com\//);
         }

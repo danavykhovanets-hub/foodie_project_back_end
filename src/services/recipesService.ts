@@ -108,7 +108,7 @@ export const removeFavorite = async (userId: string, recipeId: string) => {
 export const getOwnedRecipe = async (id: string, userId: string) => {
   const recipe = await prisma.recipe.findUnique({
     where: { id },
-    select: { id: true, ownerId: true, thumbPublicId: true },
+    select: { id: true, ownerId: true, thumbPublicId: true, previewPublicId: true },
   });
 
   if (!recipe) {
@@ -123,10 +123,13 @@ export const getOwnedRecipe = async (id: string, userId: string) => {
 };
 
 export const deleteRecipe = async (id: string, userId: string) => {
-  const { thumbPublicId } = await getOwnedRecipe(id, userId);
+  const { thumbPublicId, previewPublicId } = await getOwnedRecipe(id, userId);
 
   await prisma.recipe.delete({ where: { id } });
   await deleteFromCloudinary(thumbPublicId);
+  if (previewPublicId && previewPublicId !== thumbPublicId) {
+    await deleteFromCloudinary(previewPublicId);
+  }
 };
 
 export const recipePreviewSelect = {

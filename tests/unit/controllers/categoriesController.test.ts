@@ -4,7 +4,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getCategories } from "../../../src/controllers/categoriesController.ts";
 import * as categoriesService from "../../../src/services/categoriesService.ts";
 import { showRequestInfoLog } from "../../../src/utils/loggers.ts";
-import type { Category } from "../../../src/validators/categoriesValidator.ts";
 
 // Mock service and logger dependencies for isolated controller unit testing.
 vi.mock("../../../src/services/categoriesService.ts", () => ({
@@ -17,7 +16,7 @@ vi.mock("../../../src/utils/loggers.ts", () => ({
 
 const getCategoriesMock = vi.mocked(categoriesService.getCategories);
 
-const TEST_CATEGORIES: Category[] = [
+const TEST_CATEGORIES = [
     {
         id: "6462a6cd4c3d0ddd28897f8e",
         name: "Beef",
@@ -53,10 +52,11 @@ describe("Categories controller: get categories", () => {
     });
 
     // Verify service errors propagate without sending response or success log.
-  it("passes service errors on to the error handler", async () => {
-    getCategoriesMock.mockRejectedValue(new Error("Database error"));
+    it("passes service errors on to the error handler", async () => {
+      getCategoriesMock.mockRejectedValue(new Error("Database error"));
 
-    await expect(getCategories(req, res)).rejects.toThrow("Database error");
-    expect(json).not.toHaveBeenCalled();
-    expect(showRequestInfoLog).not.toHaveBeenCalled();
-  });
+      await expect(getCategories(req, res)).rejects.toThrow("Database error");
+      expect(json).not.toHaveBeenCalled();
+      expect(showRequestInfoLog).not.toHaveBeenCalled();
+    });
+});

@@ -41,11 +41,7 @@ app.post("/upload", ...uploadImage("thumb"), async (req, res) => {
 });
 app.use(errorHandler);
 
-// A valid 1x1 PNG image.
-const PNG = Buffer.from(
-  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
-  "base64",
-);
+const PNG = fs.readFileSync(new URL("../../fixtures/upload.png", import.meta.url));
 
 // Gives the response "finish" hook a moment to delete the temp file.
 const tempFiles = async () => {

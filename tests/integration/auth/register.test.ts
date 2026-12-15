@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
@@ -153,6 +154,36 @@ describe("POST /auth/register", () => {
     ) as jwt.JwtPayload;
     expect(decodedRefreshToken.sub).toBe(savedUser!.id);
     expect(decodedRefreshToken.type).toBe("refresh");
+  });
+
+  it("registers without an avatar", async () => {
+    const response = await request(app).post("/auth/register").send({
+      name: "John Doe",
+      email: TEST_EMAIL,
+      password: TEST_PASSWORD,
+    });
+
+    expect(response.status).toBe(201);
+    expect(response.body.user.avatar).toBeNull();
+    expect(uploadToCloudinaryMock).not.toHaveBeenCalled();
+  });
+
+  it("rejects a corrupt avatar before uploading or creating the user", async () => {
+    const avatar = await readFile(AVATAR_PATH);
+    const response = await request(app)
+      .post("/auth/register")
+      .field("name", "John Doe")
+      .field("email", TEST_EMAIL)
+      .field("password", TEST_PASSWORD)
+      .attach("avatar", avatar.subarray(0, Math.floor(avatar.length / 2)), {
+        filename: "avatar.jpg",
+        contentType: "image/jpeg",
+      });
+
+    expect(response.status).toBe(400);
+    expect(response.body.error).toBe('Invalid image data in "avatar"');
+    expect(uploadToCloudinaryMock).not.toHaveBeenCalled();
+    expect(await prisma.user.findUnique({ where: { email: TEST_EMAIL } })).toBeNull();
   });
 
   it("should return 400 when the request body is invalid", async () => {

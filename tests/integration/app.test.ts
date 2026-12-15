@@ -1,7 +1,7 @@
 // Example: testing the app through HTTP with Supertest (no server needs to be running).
 import { describe, expect, it } from "vitest";
 import request from "supertest";
-import app from "../src/app.ts";
+import app from "../../src/app.ts";
 
 describe("Security middleware", () => {
   it("helmet adds secure headers", async () => {

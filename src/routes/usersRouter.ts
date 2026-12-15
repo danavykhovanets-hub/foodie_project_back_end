@@ -1,5 +1,7 @@
 import { Router } from "express";
 
+import { INVALID_AVATAR_MESSAGE } from "../constants/users.ts";
+
 import {
   getCurrentUser,
   updateAvatar,
@@ -21,7 +23,7 @@ usersRouter.get("/me", authenticate, getCurrentUser);
 usersRouter.patch(
   "/me/avatar",
   authenticate,
-  uploadImage("avatar"),
+  uploadImage("avatar", INVALID_AVATAR_MESSAGE),
   updateAvatar,
 );
 usersRouter.get("/me/followers", authenticate, getFollowers);

@@ -2,11 +2,26 @@ import { defineConfig } from "vitest/config";
 
 export default defineConfig({
   test: {
-    globals: true,
-    include: ["tests/**/*.test.ts"],
-    // Switches the app to the test database before any test file runs.
-    setupFiles: ["./tests/setup.ts"],
-    // Test files share one database, so they run one after another.
-    fileParallelism: false,
+    projects: [
+      {
+        test: {
+          name: "unit",
+          globals: true,
+          include: ["tests/unit/**/*.test.ts"],
+          env: { NODE_ENV: "test" },
+        },
+      },
+      {
+        test: {
+          name: "integration",
+          globals: true,
+          include: ["tests/integration/**/*.test.ts"],
+          env: { NODE_ENV: "test" },
+          setupFiles: ["./tests/setup.ts"],
+          // Integration tests share one database.
+          fileParallelism: false,
+        },
+      },
+    ],
   },
 });

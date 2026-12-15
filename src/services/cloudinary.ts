@@ -13,6 +13,8 @@ cloudinary.config({
   api_secret: process.env.CLOUDINARY_API_SECRET,
 });
 
+export { cloudinary };
+
 export const removeTempFile = async (filePath?: string) => {
   if (!filePath) return;
   try {
@@ -86,3 +88,25 @@ export const deleteFromCloudinary = async (publicId?: string | null) => {
     );
   }
 };
+
+// Largest card image in the mockup is 343x275 (tablet/mobile), doubled for retina.
+// Other breakpoints use a different aspect ratio: the frontend crops with object-fit: cover.
+const PREVIEW_WIDTH = 686;
+const PREVIEW_HEIGHT = 550;
+
+// Seeded recipes have no public ID and keep their original URL.
+export const getPreviewUrl = <Thumb extends string | null>(
+  thumb: Thumb,
+  thumbPublicId: string | null,
+  client: Pick<typeof cloudinary, "url"> = cloudinary,
+): string | Thumb =>
+  thumbPublicId
+    ? client.url(thumbPublicId, {
+        secure: true,
+        fetch_format: "auto",
+        quality: "auto",
+        width: PREVIEW_WIDTH,
+        height: PREVIEW_HEIGHT,
+        crop: "fill",
+      })
+    : thumb;

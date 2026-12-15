@@ -70,10 +70,10 @@ describe("Categories service: get categories", () => {
     });
 
     // Verify HTTP 500 error propagation on database failure.
-    
-  it("passes database errors on", async () => {
-    const error = new Error("Database error");
-    findManyMock.mockRejectedValue(error);
+    it("passes database errors on", async () => {
+      const error = new Error("Database error");
+      findManyMock.mockRejectedValue(error);
 
-    await expect(getCategories()).rejects.toBe(error);
-  });
+      await expect(getCategories()).rejects.toBe(error);
+    });
+});

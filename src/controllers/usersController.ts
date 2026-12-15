@@ -5,13 +5,10 @@ import { UNAUTHORIZED_MESSAGE } from "../constants/auth.ts";
 import {
   USER_NOT_FOUND_MESSAGE,
   AVATAR_REQUIRED_MESSAGE,
-  INVALID_AVATAR_MESSAGE,
 } from "../constants/users.ts";
 import * as usersService from "../services/usersService.ts";
 import { showRequestInfoLog, showRequestWarningLog } from "../utils/loggers.ts";
 import type { UserIdParams } from "../validators/usersValidator.ts";
-
-import { readFile } from "node:fs/promises";
 
 const sendNotImplemented = (res: Response) => {
   res.status(501).json({ error: "Not implemented" });
@@ -44,25 +41,6 @@ export const updateAvatar = async (req: Request, res: Response) => {
 
   if (!req.file) {
     throw createHttpError(400, AVATAR_REQUIRED_MESSAGE);
-  }
-
-  const file = await readFile(req.file.path);
-
-  const isJpeg =
-    req.file.mimetype === "image/jpeg" &&
-    file.subarray(0, 3).equals(Buffer.from([0xff, 0xd8, 0xff]));
-
-  const isPng =
-    req.file.mimetype === "image/png" &&
-    file.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
-
-  const isWebp =
-    req.file.mimetype === "image/webp" &&
-    file.toString("ascii", 0, 4) === "RIFF" &&
-    file.toString("ascii", 8, 12) === "WEBP";
-
-  if (!isJpeg && !isPng && !isWebp) {
-    throw createHttpError(400, INVALID_AVATAR_MESSAGE);
   }
 
   const userId = req.user.id;

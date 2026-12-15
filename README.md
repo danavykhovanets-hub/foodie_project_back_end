@@ -132,27 +132,7 @@ showRequestErrorLog("Request failed", req, error);
 
 ## Завантаження зображень
 
-Файл спершу тимчасово зберігається в `uploads/` (multer), потім завантажується в Cloudinary, а локальна копія видаляється. Дозволені JPEG, PNG, WEBP до 5 MB; фото необов'язкове.
-
-```ts
-import { uploadImage } from "../middleware/upload.ts";
-import { deleteFromCloudinary, uploadToCloudinary } from "../services/cloudinary.ts";
-
-// маршрут: поле форми "avatar" у multipart/form-data
-router.patch("/avatar", authenticate, uploadImage("avatar"), updateAvatar);
-
-// контролер: нова аватарка замість старої
-const { url, publicId } = await uploadToCloudinary(req.file.path, "avatars");
-await deleteFromCloudinary(user.avatarPublicId); // стару видаляємо з Cloudinary
-await prisma.user.update({
-  where: { id: user.id },
-  data: { avatar: url, avatarPublicId: publicId },
-});
-
-// видалення рецепта: спершу фото з Cloudinary, потім запис
-await deleteFromCloudinary(recipe.thumbPublicId);
-await prisma.recipe.delete({ where: { id: recipe.id } });
-```
+Під час реєстрації `uploadImage("avatar")` з `src/middleware/upload.ts` приймає один необов'язковий аватар у форматі JPEG, PNG або WebP розміром до 5 МіБ і до 16 мегапікселів. Пошкоджені файли повертають помилку 400.
 
 `uploadToCloudinary` повертає `url` (показувати картинку) і `publicId` (зберігаємо в `avatarPublicId` / `thumbPublicId`, щоб потім видалити файл з Cloudinary). Друге значення — папка в Cloudinary (`avatars`, `recipes`). Якщо Cloudinary недоступний або ключі в `.env` неправильні, повертається `502 Image upload to Cloudinary failed`, а тимчасовий файл однаково видаляється.
 
@@ -167,7 +147,7 @@ throw createHttpError(404, "Recipe not found");
 
 ## Тести
 
-Тести працюють з **окремою** тестовою базою (`TEST_DATABASE_URL`) і ніколи не чіпають робочу. Якщо `TEST_DATABASE_URL` не задано або він збігається з `DATABASE_URL`, тести не запустяться.
+Інтеграційні тести працюють з **окремою** тестовою базою (`TEST_DATABASE_URL`). Вони вимагають, щоб її URL відрізнявся від `DATABASE_URL`. Модульні тести можна запустити без бази командою `npm test -- --run --project unit`.
 
 1. Підготуйте тестову базу (один раз після клонування і щоразу, коли хтось додав нову міграцію):
 
@@ -208,6 +188,29 @@ npm run prisma:migrate -- --name коротка-назва-зміни
 | `npm run prisma:migrate`  | Створити й застосувати міграцію       |
 | `npm run prisma:generate` | Згенерувати Prisma Client             |
 | `npm run prisma:seed`     | Заповнити базу стартовими даними      |
+
+### Оновлення бази після старої міграції завантаження
+
+Для нової бази та бази з міграціями `main` достатньо `npx prisma migrate deploy`.
+
+Дії нижче потрібні лише для бази, де успішно виконано стару міграцію
+`20261208190000_add_image_public_ids`. Спочатку перевірте її запис у
+`_prisma_migrations` (`finished_at` заповнено, `rolled_back_at` порожнє) та
+переконайтеся, що в базі вже є три nullable-стовпці типу `TEXT` без
+значення за замовчуванням: `User.avatarPublicId`, `Recipe.thumbPublicId` і
+`Recipe.previewPublicId`. Позначте як виконані лише ті з наведених міграцій,
+які ще не мають успішного запису для цієї бази.
+
+```bash
+npx prisma migrate resolve --applied 20261208192741_add_cloudinary_public_ids
+npx prisma migrate resolve --applied 20261209091000_add_preview_public_id
+npx prisma migrate deploy
+```
+
+Виконуйте всі команди з одним `DATABASE_URL`. Prisma пропустить повторне
+створення стовпців, тому наявні URL і Cloudinary ID збережуться. Якщо
+`migrate dev` на цій базі запропонує скидання через запис про стару міграцію,
+скасуйте його та створюйте нові міграції в окремій базі з історією `main`.
 
 ## Структура
 
@@ -271,3 +274,17 @@ npm run prisma:migrate -- --name коротка-назва-зміни
 | GET | `/categories` | Публічний | Повертає список категорій |
 | GET | `/ingredients` | Публічний | Повертає список інгредієнтів |
 | GET | `/testimonials` | Публічний | Повертає відгуки |
+
+## Фото рецептів і аватарки
+
+`POST /recipes` та `PATCH /recipes/:id` приймають одне фото у полі `thumb`.
+`PATCH /users/me/avatar` приймає файл у полі `avatar`. Для фото підтримуються
+JPEG, PNG і WebP до 5 МіБ. API рецептів повертає оригінальний URL `thumb`
+і `thumbPublicId`. Фронтенд використовує цей ID для трансформації Cloudinary.
+
+`createImageUploadMiddleware()` містить окремі обробники для маршрутів,
+де фото обов’язкове. `saveRecipeImage` з `createCloudinaryImageService`
+завантажує один оригінал і може сформувати URL прев’ю 686 × 550 для нього.
+
+При видаленні рецепта сервіс прибирає фото за `thumbPublicId` і старе
+окремо завантажене прев’ю за `previewPublicId`, якщо воно є.
