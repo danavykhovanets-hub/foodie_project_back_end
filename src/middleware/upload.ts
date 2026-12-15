@@ -43,12 +43,11 @@ const cleanupTempFile = (req: Request, res: Response, next: NextFunction) => {
 
 // Accepts one optional image in a multipart/form-data request.
 // The file is available as req.file (undefined if none was sent).
-// Registration uses this helper. The avatar and recipe endpoints use image-upload.ts.
-export const uploadImage = (fieldName: string) => [
+export const uploadImage = (fieldName: string, invalidImageMessage?: string) => [
   cleanupTempFile,
   multerUpload.single(fieldName),
   async (req: Request, _res: Response, next: NextFunction) => {
-    if (req.file) await validateImage(req.file);
+    if (req.file) await validateImage(req.file, invalidImageMessage);
     next();
   },
 ];

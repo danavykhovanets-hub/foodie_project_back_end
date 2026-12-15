@@ -6,6 +6,17 @@ import type {
   UserPublicProfile,
 } from "../validators/usersValidator.ts";
 
+import createHttpError from "http-errors";
+
+import {
+  USER_NOT_FOUND_MESSAGE,
+  SELF_FOLLOW_MESSAGE,
+  FOLLOW_ALREADY_EXISTS_MESSAGE,
+  FOLLOW_NOT_FOUND_MESSAGE,
+} from "../constants/users.ts";
+
+import { uploadToCloudinary, deleteFromCloudinary } from "./cloudinary.ts";
+
 const currentUserSelect = {
   id: true,
   name: true,
@@ -100,4 +111,87 @@ export const getFollowing = async (
   });
 
   return follows.map(({ following }) => following);
+};
+
+export const followUser = async (
+  followerId: string,
+  followingId: string,
+) => {
+  if (followerId === followingId) {
+    throw createHttpError(400, SELF_FOLLOW_MESSAGE);
+  }
+
+  const user = await prisma.user.findUnique({
+    where: { id: followingId },
+    select: { id: true },
+  });
+
+  if (!user) {
+    throw createHttpError(404, USER_NOT_FOUND_MESSAGE);
+  }
+
+  try {
+    await prisma.follow.create({
+      data: { followerId, followingId },
+    });
+  } catch (error) {
+    if ((error as { code?: string }).code === "P2002") {
+      throw createHttpError(409, FOLLOW_ALREADY_EXISTS_MESSAGE);
+    }
+
+    throw error;
+  }
+};
+
+export const unfollowUser = async (
+  followerId: string,
+  followingId: string,
+) => {
+  const { count } = await prisma.follow.deleteMany({
+    where: { followerId, followingId },
+  });
+
+  if (count === 0) {
+    throw createHttpError(404, FOLLOW_NOT_FOUND_MESSAGE);
+  }
+};
+
+export const updateAvatar = async (userId: string, filePath: string) => {
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: {
+      avatar: true,
+      avatarPublicId: true,
+    },
+  });
+
+  if (!user) {
+    throw createHttpError(404, USER_NOT_FOUND_MESSAGE);
+  }
+
+  const image = await uploadToCloudinary(filePath, "avatars");
+
+  let updatedUser: { avatar: string | null };
+
+  try {
+    updatedUser = await prisma.user.update({
+      where: { id: userId },
+      data: {
+        avatar: image.url,
+        avatarPublicId: image.publicId,
+      },
+      select: {
+        avatar: true,
+      },
+    });
+  } catch (error) {
+    await deleteFromCloudinary(image.publicId);
+    throw error;
+  }
+
+  if (user.avatarPublicId && user.avatarPublicId !== image.publicId) {
+    await deleteFromCloudinary(user.avatarPublicId);
+  }
+
+  return updatedUser;
 };

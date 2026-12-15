@@ -64,3 +64,24 @@ export const userPublicProfileSchema = z.object({
 });
 
 export type UserPublicProfile = z.infer<typeof userPublicProfileSchema>;
+
+export const followResponseSchema = z.object({
+  followingId: z.string().openapi({
+    example: "64c8d958249fae54bae90bb8",
+  }),
+});
+
+export const updateAvatarSchema = z.object({
+  avatar: z.file().openapi({
+    type: "string",
+    format: "binary",
+    description: "User avatar: JPEG, PNG or WebP, up to 5 MB",
+  }),
+});
+
+export const updateAvatarResponseSchema = z.object({
+  avatar: z.url().openapi({
+    example:
+      "https://res.cloudinary.com/demo/image/upload/foodies/avatars/avatar.jpg",
+  }),
+});

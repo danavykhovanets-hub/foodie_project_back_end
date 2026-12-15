@@ -44,9 +44,11 @@ model RefreshToken {
 }
 
 model Category {
-  id      String   @id @default(cuid())
-  name    String   @unique
-  recipes Recipe[]
+  id            String   @id @default(cuid())
+  name          String   @unique
+  image         String?
+  imagePublicId String?
+  recipes       Recipe[]
 }
 
 model Area {

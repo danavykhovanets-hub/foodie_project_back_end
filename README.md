@@ -4,6 +4,12 @@ REST API для застосунку рецептів Foodies (фінальни�
 
 **Стек:** Node.js, Express 5, TypeScript, PostgreSQL, Prisma 7, Zod, JWT, Cloudinary, Swagger.
 
+## Деплой
+
+- Swagger: [foodie-project-back-ends.onrender.com/api-docs](https://foodie-project-back-ends.onrender.com/api-docs/)
+- Deploy main: [foodie-project-back-ends.onrender.com](http://foodie-project-back-ends.onrender.com)
+- Deploy test request: [foodie-project-back-ends.onrender.com/categories](https://foodie-project-back-ends.onrender.com/categories)
+
 ## Швидкий старт
 
 1. Встановіть залежності:
@@ -29,19 +35,25 @@ REST API для застосунку рецептів Foodies (фінальни�
 
    `JWT_SECRET` і `TEST_JWT_SECRET` — будь-які довгі випадкові рядки, наприклад з `openssl rand -hex 32`.
 
-4. Застосуйте міграції (створить таблиці й згенерує Prisma Client):
+4. Застосуйте міграції:
 
    ```bash
    npx prisma migrate dev
    ```
 
-5. Заповніть базу стартовими даними:
+5. Згенеруйте Prisma Client:
+
+   ```bash
+   npm run prisma:generate
+   ```
+
+6. Заповніть базу стартовими даними:
 
    ```bash
    npx prisma db seed
    ```
 
-6. Запустіть сервер:
+7. Запустіть сервер:
 
    ```bash
    npm run dev
@@ -231,47 +243,48 @@ npx prisma migrate deploy
 └── docker-compose.yml     # локальні бази для розробки й тестів
 ```
 
-## Завантаження зображень
+## API-маршрути
 
-`createImageUploadMiddleware()` з `src/middleware/image-upload.ts`
-повертає `uploadAvatar` та `uploadRecipeImage`. У приватному маршруті
-підключіть middleware після авторизації та перед валідацією тіла запиту.
+`Авторизований` означає, що потрібен access token. Для `refresh` потрібен refresh token у cookie.
 
-| Маршрут | Обов'язкові поля `multipart/form-data` |
-| --- | --- |
-| `PATCH /users/me/avatar` | `avatar` |
-| `POST /recipes` | `thumb` |
+| Метод | Маршрут | Доступ | Опис |
+| ----- | ------- | ------ | ---- |
+| POST | `/auth/register` | Публічний | Реєструє користувача |
+| POST | `/auth/login` | Публічний | Авторизує користувача |
+| POST | `/auth/refresh` | Публічний* | Оновлює access token |
+| POST | `/auth/logout` | Авторизований | Завершує сесію |
+| GET | `/users/me` | Авторизований | Повертає профіль поточного користувача |
+| PATCH | `/users/me/avatar` | Авторизований | Оновлює аватар |
+| GET | `/users/me/followers` | Авторизований | Повертає підписників поточного користувача |
+| GET | `/users/me/following` | Авторизований | Повертає список підписок поточного користувача |
+| GET | `/users/:id` | Авторизований | Повертає профіль користувача |
+| POST | `/users/:id/follow` | Авторизований | Підписується на користувача |
+| DELETE | `/users/:id/follow` | Авторизований | Відписується від користувача |
+| GET | `/recipes` | Публічний | Повертає рецепти з фільтрами та пагінацією |
+| POST | `/recipes` | Авторизований | Створює рецепт |
+| GET | `/recipes/popular` | Публічний | Повертає популярні рецепти |
+| GET | `/recipes/my` | Авторизований | Повертає рецепти поточного користувача |
+| GET | `/recipes/favorites` | Авторизований | Повертає обрані рецепти |
+| GET | `/recipes/:id` | Публічний | Повертає рецепт за ID |
+| POST | `/recipes/:id/favorite` | Авторизований | Додає рецепт в обране |
+| DELETE | `/recipes/:id/favorite` | Авторизований | Видаляє рецепт з обраного |
+| PATCH | `/recipes/:id` | Авторизований | Оновлює рецепт |
+| DELETE | `/recipes/:id` | Авторизований | Видаляє рецепт |
+| GET | `/areas` | Публічний | Повертає список регіонів |
+| GET | `/categories` | Публічний | Повертає список категорій |
+| GET | `/ingredients` | Публічний | Повертає список інгредієнтів |
+| GET | `/testimonials` | Публічний | Повертає відгуки |
 
-Кожне поле приймає один файл JPEG, PNG або WebP розміром до 5 МіБ
-та до 16 мегапікселів. Пошкоджені зображення відхиляються з кодом 400.
-Ліміт розміру файлу можна змінити через `maxFileSize` (у байтах).
-Запит на створення рецепта може містити до 64 текстових полів розміром
-до 32 КіБ кожне. Запит на оновлення аватарки містить лише файл.
-Multer зберігає файли
-у `req.files` як масиви за назвою поля, а текстові поля в `req.body`.
-Тимчасові файли видаляються після відправлення відповіді, помилки або
-розриву з'єднання. Завершіть завантаження до Cloudinary до відправлення
-відповіді.
+## Фото рецептів і аватарки
 
-Створіть сервіс через `createCloudinaryImageService(cloudinary, logger)`.
-Налаштований клієнт `cloudinary` експортується з `src/services/cloudinary.ts`.
+`POST /recipes` та `PATCH /recipes/:id` приймають одне фото у полі `thumb`.
+`PATCH /users/me/avatar` приймає файл у полі `avatar`. Для фото підтримуються
+JPEG, PNG і WebP до 5 МіБ. API рецептів повертає оригінальний URL `thumb`
+і `thumbPublicId`. Фронтенд використовує цей ID для трансформації Cloudinary.
 
-- Для створення рецепта передайте файл з `req.files.thumb[0]` у
-  `saveRecipeImage`. Сервіс один раз завантажує оригінал і формує HTTPS URL
-  для прев’ю того самого фото розміром 686 × 550 пікселів, як і під час читання рецептів. У callback збережіть
-  отримані `thumb`, `thumbPublicId` та `preview` разом із рецептом і
-  його інгредієнтами в одній транзакції. Поверніть створений рецепт.
-- Для оновлення аватарки передайте `{ avatar }` у `saveUploadedImages`.
-  Збережіть URL і `publicId` в одному оновленні та поверніть
-  `{ result: user, replacedPublicIds: [previousAvatarPublicId] }`.
-  При одночасних запитах прочитайте попередній ID в тій самій транзакції,
-  яка оновлює аватарку, з блокуванням рядка або серіалізацією та повтором
-  транзакції при конфлікті.
-- Після видалення рецепта з бази сервіс прибирає фото за `thumbPublicId`
-  і окреме прев’ю за `previewPublicId`, якщо воно було завантажене раніше.
-  Для нових рецептів `previewPublicId` лишається порожнім. Міграція і
-  стовпець зберігаються разом із наявними URL та ID.
-- Сервіс видаляє нові зображення, якщо завантаження або запис у БД
-  завершилися помилкою. Помилки видалення після успішного запису
-  журналюються. Для записів без `public_id` видалення з Cloudinary
-  пропускається.
+`createImageUploadMiddleware()` містить окремі обробники для маршрутів,
+де фото обов’язкове. `saveRecipeImage` з `createCloudinaryImageService`
+завантажує один оригінал і може сформувати URL прев’ю 686 × 550 для нього.
+
+При видаленні рецепта сервіс прибирає фото за `thumbPublicId` і старе
+окремо завантажене прев’ю за `previewPublicId`, якщо воно є.

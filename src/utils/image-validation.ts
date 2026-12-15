@@ -13,15 +13,17 @@ export function isSupportedImageType(mimeType: string) {
   return signatures.has(mimeType);
 }
 
-export async function validateImage(file: Pick<Express.Multer.File, "path" | "mimetype" | "fieldname">) {
+export async function validateImage(
+  file: Pick<Express.Multer.File, "path" | "mimetype" | "fieldname">,
+  invalidImageMessage = `Invalid image data in "${file.fieldname}"`,
+) {
   const content = await readFile(file.path);
   const matchesType = signatures.get(file.mimetype)?.every(({ offset, bytes }) =>
     content.subarray(offset, offset + bytes.length).equals(bytes),
   );
-  const invalidImage = `Invalid image data in "${file.fieldname}"`;
 
   if (!matchesType) {
-    throw createHttpError(400, invalidImage);
+    throw createHttpError(400, invalidImageMessage);
   }
 
   try {
@@ -32,6 +34,6 @@ export async function validateImage(file: Pick<Express.Multer.File, "path" | "mi
       limitInputPixels: maxImagePixels,
     }).stats();
   } catch {
-    throw createHttpError(400, invalidImage);
+    throw createHttpError(400, invalidImageMessage);
   }
 }

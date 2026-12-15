@@ -16,6 +16,7 @@ const dbRecipe = {
   description: "A light sponge cake",
   instructions: "Bake it",
   thumb: "https://example.com/thumb.jpg",
+  thumbPublicId: null,
   time: 60,
   category: { id: "c1c1c1c1c1c1c1c1c1c1c1c1", name: "Dessert" },
   area: { id: "a1a1a1a1a1a1a1a1a1a1a1a1", name: "British" },
