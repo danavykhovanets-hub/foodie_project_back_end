@@ -26,6 +26,11 @@ const dbUser = {
   name: "John Doe",
   email: "john@example.com",
   avatar: "https://example.com/avatar.jpg",
+  favorites: [
+    { recipeId: "recipe-3" },
+    { recipeId: "recipe-1" },
+    { recipeId: "recipe-2" },
+  ],
   _count: { recipes: 4, favorites: 3, followers: 2, following: 1 },
 };
 
@@ -48,7 +53,20 @@ describe("Users service: get current user", () => {
       favoritesCount: 3,
       followersCount: 2,
       followingCount: 1,
+      favoriteIds: ["recipe-3", "recipe-1", "recipe-2"],
     });
+  });
+
+  it("returns an empty favoriteIds list when the user has no favorites", async () => {
+    findUniqueMock.mockResolvedValue({
+      ...dbUser,
+      favorites: [],
+      _count: { ...dbUser._count, favorites: 0 },
+    });
+
+    const result = await getCurrentUser(USER_ID);
+
+    expect(result).toMatchObject({ favoritesCount: 0, favoriteIds: [] });
   });
 
   it("returns null when the user does not exist", async () => {
@@ -72,6 +90,10 @@ describe("Users service: get current user", () => {
         followers: true,
         following: true,
       },
+    });
+    expect(query.select.favorites).toEqual({
+      select: { recipeId: true },
+      orderBy: [{ createdAt: "desc" }, { recipeId: "desc" }],
     });
   });
 

@@ -30,8 +30,20 @@ vi.mock("../../../src/middleware/authenticate.ts", () => ({
 
 const CURRENT_USER_EMAIL = "users-me.current@example.com";
 const OTHER_USER_EMAIL = "users-me.other@example.com";
-const TEST_EMAILS = [CURRENT_USER_EMAIL, OTHER_USER_EMAIL];
+const NO_FAVORITES_USER_EMAIL = "users-me.no-favorites@example.com";
+const TEST_EMAILS = [
+  CURRENT_USER_EMAIL,
+  OTHER_USER_EMAIL,
+  NO_FAVORITES_USER_EMAIL,
+];
 const TEST_CATEGORY_NAME = "users-me integration test category";
+
+const FAVORITE_RECIPE_IDS = [1, 2, 3, 4, 5].map(
+  (n) => `usersmefavoriterecipe0${n}`,
+);
+const [FAV_1, FAV_2, FAV_3, FAV_4, FAV_5] = FAVORITE_RECIPE_IDS;
+const BASE_TIME = Date.parse("2026-01-01T00:00:00.000Z");
+const at = (minutes: number) => new Date(BASE_TIME + minutes * 60_000);
 
 const removeTestData = async () => {
   await prisma.user.deleteMany({ where: { email: { in: TEST_EMAILS } } });
@@ -40,30 +52,41 @@ const removeTestData = async () => {
 
 describe("GET /users/me", () => {
   let currentUserId: string;
+  let noFavoritesUserId: string;
+  let otherUserFavoriteId: string;
 
   beforeAll(async () => {
     await removeTestData();
 
-    const [currentUser, otherUser, category] = await Promise.all([
-      prisma.user.create({
-        data: {
-          name: "Current User",
-          email: CURRENT_USER_EMAIL,
-          password: "hashed-password",
-        },
-      }),
-      prisma.user.create({
-        data: {
-          name: "Other User",
-          email: OTHER_USER_EMAIL,
-          password: "hashed-password",
-        },
-      }),
-      prisma.category.create({ data: { name: TEST_CATEGORY_NAME } }),
-    ]);
+    const [currentUser, otherUser, noFavoritesUser, category] =
+      await Promise.all([
+        prisma.user.create({
+          data: {
+            name: "Current User",
+            email: CURRENT_USER_EMAIL,
+            password: "hashed-password",
+          },
+        }),
+        prisma.user.create({
+          data: {
+            name: "Other User",
+            email: OTHER_USER_EMAIL,
+            password: "hashed-password",
+          },
+        }),
+        prisma.user.create({
+          data: {
+            name: "No Favorites User",
+            email: NO_FAVORITES_USER_EMAIL,
+            password: "hashed-password",
+          },
+        }),
+        prisma.category.create({ data: { name: TEST_CATEGORY_NAME } }),
+      ]);
     currentUserId = currentUser.id;
+    noFavoritesUserId = noFavoritesUser.id;
 
-    const [favoriteRecipe] = await Promise.all(
+    const [ownRecipe] = await Promise.all(
       ["First recipe", "Second recipe"].map((title) =>
         prisma.recipe.create({
           data: {
@@ -75,9 +98,30 @@ describe("GET /users/me", () => {
         }),
       ),
     );
+    otherUserFavoriteId = ownRecipe.id;
 
-    await prisma.favorite.create({
-      data: { userId: currentUser.id, recipeId: favoriteRecipe.id },
+    await prisma.recipe.createMany({
+      data: FAVORITE_RECIPE_IDS.map((id, index) => ({
+        id,
+        title: `Favorite recipe ${index + 1}`,
+        instructions: "Cook it",
+        categoryId: category.id,
+        ownerId: otherUser.id,
+        createdAt: at(index),
+      })),
+    });
+
+    // Added-to-favorites order is opposite to both id and recipe creation order;
+    // FAV_4 and FAV_5 share a timestamp to check the recipeId tiebreak.
+    await prisma.favorite.createMany({
+      data: [
+        { userId: currentUser.id, recipeId: FAV_5, createdAt: at(10) },
+        { userId: currentUser.id, recipeId: FAV_4, createdAt: at(10) },
+        { userId: currentUser.id, recipeId: FAV_3, createdAt: at(11) },
+        { userId: currentUser.id, recipeId: FAV_2, createdAt: at(12) },
+        { userId: currentUser.id, recipeId: FAV_1, createdAt: at(13) },
+        { userId: otherUser.id, recipeId: ownRecipe.id, createdAt: at(14) },
+      ],
     });
     await prisma.follow.createMany({
       data: [
@@ -108,9 +152,24 @@ describe("GET /users/me", () => {
       email: CURRENT_USER_EMAIL,
       avatar: null,
       recipesCount: 2,
-      favoritesCount: 1,
+      favoritesCount: 5,
       followersCount: 1,
       followingCount: 1,
+      favoriteIds: [FAV_1, FAV_2, FAV_3, FAV_5, FAV_4],
+    });
+    expect(response.body.favoriteIds).not.toContain(otherUserFavoriteId);
+    expect(response.body.favoritesCount).toBe(response.body.favoriteIds.length);
+  });
+
+  it("returns an empty favoriteIds list when the user has no favorites", async () => {
+    authenticatedUser.id = noFavoritesUserId;
+
+    const response = await request(app).get("/users/me");
+
+    expect(response.status).toBe(200);
+    expect(response.body).toMatchObject({
+      favoritesCount: 0,
+      favoriteIds: [],
     });
   });
 
