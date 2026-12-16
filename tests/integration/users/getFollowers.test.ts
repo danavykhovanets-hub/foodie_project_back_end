@@ -120,8 +120,14 @@ describe("GET /users/me/followers", () => {
         id: newerFollowerId,
         name: "Newer Follower",
         avatar: NEWER_FOLLOWER_AVATAR,
+        recipesCount: 0,
       },
-      { id: olderFollowerId, name: "Older Follower", avatar: null },
+      {
+        id: olderFollowerId,
+        name: "Older Follower",
+        avatar: null,
+        recipesCount: 0,
+      },
     ]);
   });
 
