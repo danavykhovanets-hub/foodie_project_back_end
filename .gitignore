@@ -10,6 +10,9 @@ node_modules
 uploads/*
 !uploads/.gitkeep
 
+# Category images in your own Cloudinary (npm run seed:category-images)
+prisma/seed-data/2_categories.local.csv
+
 .DS_Store
 coverage
 .neon

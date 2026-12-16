@@ -16,7 +16,8 @@
     "prisma:migrate": "prisma migrate dev",
     "prisma:generate": "prisma generate",
     "prisma:seed": "tsx prisma/seed.ts",
-    "test:db": "tsx scripts/prepare-test-db.ts"
+    "test:db": "tsx scripts/prepare-test-db.ts",
+    "seed:category-images": "tsx scripts/upload-category-images.ts"
   },
   "dependencies": {
     "@asteasolutions/zod-to-openapi": "^8.5.0",
