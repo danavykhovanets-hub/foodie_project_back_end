@@ -69,6 +69,7 @@ async function main() {
                 data: categories.map((c) => ({
                     id: c.id,
                     name: c.name,
+                    description: c.description,
                     image: orNull(c.image),
                     imagePublicId: orNull(c.imagePublicId),
                 })),

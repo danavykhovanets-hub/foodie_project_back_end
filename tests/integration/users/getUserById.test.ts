@@ -58,7 +58,12 @@ describe("GET /users/:id", () => {
     const [currentUser, requestedUser, category] = await Promise.all([
       createUser("Current User", CURRENT_USER_EMAIL),
       createUser("Requested User", REQUESTED_USER_EMAIL, REQUESTED_USER_AVATAR),
-      prisma.category.create({ data: { name: TEST_CATEGORY_NAME } }),
+      prisma.category.create({
+        data: {
+          name: TEST_CATEGORY_NAME,
+          description: "Test category description",
+        },
+      }),
     ]);
     currentUserId = currentUser.id;
     requestedUserId = requestedUser.id;

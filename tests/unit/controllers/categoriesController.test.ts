@@ -20,6 +20,8 @@ const TEST_CATEGORIES = [
     {
         id: "6462a6cd4c3d0ddd28897f8e",
         name: "Beef",
+        description:
+            "Discover the rich depth of beef, where slow-cooked tenderness and bold flavors turn every meal into a hearty celebration.",
         image: "https://res.cloudinary.com/demo/image/upload/v1/foodies/categories/beef.jpg",
         imagePublicId: "foodies/categories/beef",
     },

@@ -153,7 +153,12 @@ describe("PATCH /recipes/:id", () => {
         prisma.user.create({
           data: { name: "Stranger", email: STRANGER_EMAIL, password: "hashed" },
         }),
-        prisma.category.create({ data: { name: `Category ${SUFFIX}` } }),
+        prisma.category.create({
+          data: {
+            name: `Category ${SUFFIX}`,
+            description: "Test category description",
+          },
+        }),
         prisma.area.create({ data: { name: `Area ${SUFFIX}` } }),
         prisma.ingredient.create({ data: { name: `Beet ${SUFFIX}` } }),
         prisma.ingredient.create({ data: { name: `Salt ${SUFFIX}` } }),
