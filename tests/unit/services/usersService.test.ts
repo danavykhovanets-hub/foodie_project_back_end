@@ -31,7 +31,7 @@ const dbUser = {
     { recipeId: "recipe-1" },
     { recipeId: "recipe-2" },
   ],
-  _count: { recipes: 4, favorites: 3, followers: 2, following: 1 },
+  _count: { recipes: 4, followers: 2, following: 1 },
 };
 
 describe("Users service: get current user", () => {
@@ -61,7 +61,6 @@ describe("Users service: get current user", () => {
     findUniqueMock.mockResolvedValue({
       ...dbUser,
       favorites: [],
-      _count: { ...dbUser._count, favorites: 0 },
     });
 
     const result = await getCurrentUser(USER_ID);
@@ -86,7 +85,6 @@ describe("Users service: get current user", () => {
     expect(query.select._count).toEqual({
       select: {
         recipes: true,
-        favorites: true,
         followers: true,
         following: true,
       },
