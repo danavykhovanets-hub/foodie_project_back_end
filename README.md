@@ -67,6 +67,19 @@ REST API для застосунку рецептів Foodies (фінальни�
 
 Seed спершу очищає всі таблиці, тож його можна запускати повторно, щоб повернути базу в початковий стан (обране, підписки й нові рецепти при цьому зникнуть).
 
+### Картинки категорій у власному Cloudinary
+
+За замовчуванням картинки категорій з `2_categories.csv` лежать у спільному Cloudinary-акаунті, і нічого робити не потрібно. Оригінали збережено в `prisma/seed-data/categories/`. Якщо хочете не залежати від спільного акаунта:
+
+```bash
+npm run seed:category-images           # завантажити в свій Cloudinary (CLOUDINARY_* з .env)
+npm run prisma:seed                    # перезаповнити базу
+# або без перезаповнення — оновити лише картинки категорій у наявній базі:
+npm run seed:category-images -- --db
+```
+
+Скрипт створює `prisma/seed-data/2_categories.local.csv` (він у `.gitignore`), і seed бере категорії з нього замість `2_categories.csv`. Спільний CSV не змінюється. Щоб повернутися до спільних картинок, видаліть local-файл і запустіть seed.
+
 Тестові користувачі (пароль для всіх — `Foodies123!`, змінюється змінною `SEED_USER_PASSWORD`):
 
 | Ім'я         | Email           |
@@ -188,6 +201,7 @@ npm run prisma:migrate -- --name коротка-назва-зміни
 | `npm run prisma:migrate`  | Створити й застосувати міграцію       |
 | `npm run prisma:generate` | Згенерувати Prisma Client             |
 | `npm run prisma:seed`     | Заповнити базу стартовими даними      |
+| `npm run seed:category-images` | Картинки категорій у свій Cloudinary |
 
 ### Оновлення бази після старої міграції завантаження
 
@@ -232,12 +246,13 @@ npx prisma migrate deploy
 │   └── validators/
 ├── tests/                 # Vitest + Supertest
 ├── scripts/
-│   └── prepare-test-db.ts # міграції й seed для тестової бази
+│   ├── prepare-test-db.ts # міграції й seed для тестової бази
+│   └── upload-category-images.ts # картинки категорій у свій Cloudinary
 ├── prisma/
 │   ├── schema.prisma
 │   ├── migrations/
 │   ├── seed.ts
-│   ├── seed-data/         # CSV зі стартовими даними
+│   ├── seed-data/         # CSV зі стартовими даними, categories/ — картинки категорій
 │   └── client.ts
 ├── uploads/               # тимчасові файли перед завантаженням у Cloudinary
 └── docker-compose.yml     # локальні бази для розробки й тестів

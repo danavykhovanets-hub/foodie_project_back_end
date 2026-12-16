@@ -9,6 +9,7 @@ import { parse } from "csv-parse/sync";
 import prisma from "./client.ts";
 
 const DATA_DIR = path.resolve("prisma/seed-data");
+const CATEGORIES_LOCAL_FILE = "2_categories.local.csv";
 
 // All seeded users get the same password so the team can log in as them.
 const SEED_USER_PASSWORD = process.env.SEED_USER_PASSWORD || "Foodies123!";
@@ -27,7 +28,13 @@ const orNull = (value: string | undefined) =>
 
 async function main() {
     const areas = readCsv("1_areas.csv");
-    const categories = readCsv("2_categories.csv");
+    // 2_categories.local.csv (git-ignored) is written by
+    // npm run seed:category-images and points to your own Cloudinary.
+    const categories = readCsv(
+        fs.existsSync(path.join(DATA_DIR, CATEGORIES_LOCAL_FILE))
+            ? CATEGORIES_LOCAL_FILE
+            : "2_categories.csv",
+    );
     const ingredients = readCsv("3_ingredients.csv");
     const users = readCsv("4_users.csv");
     const testimonials = readCsv("5_testimonials.csv");
