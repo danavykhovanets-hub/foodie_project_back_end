@@ -63,13 +63,17 @@ describe("GET /users/:id", () => {
     currentUserId = currentUser.id;
     requestedUserId = requestedUser.id;
 
-    await prisma.recipe.createMany({
+    const [recipe] = await prisma.recipe.createManyAndReturn({
       data: ["First recipe", "Second recipe"].map((title) => ({
         title,
         instructions: "Cook it",
         categoryId: category.id,
         ownerId: requestedUser.id,
       })),
+      select: { id: true },
+    });
+    await prisma.favorite.create({
+      data: { userId: requestedUser.id, recipeId: recipe.id },
     });
     await prisma.follow.create({
       data: { followerId: currentUser.id, followingId: requestedUser.id },
