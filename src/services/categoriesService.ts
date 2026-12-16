@@ -5,6 +5,7 @@ export const getCategories = async () => {
     select: {
       id: true,
       name: true,
+      description: true,
       image: true,
       imagePublicId: true,
     },

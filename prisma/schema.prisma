@@ -46,6 +46,7 @@ model RefreshToken {
 model Category {
   id            String   @id @default(cuid())
   name          String   @unique
+  description   String
   image         String?
   imagePublicId String?
   recipes       Recipe[]

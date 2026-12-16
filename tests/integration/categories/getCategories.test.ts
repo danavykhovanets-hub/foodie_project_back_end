@@ -19,6 +19,7 @@ describe("GET /categories", () => {
             select: {
                 id: true,
                 name: true,
+                description: true,
                 image: true,
                 imagePublicId: true,
             },
@@ -34,6 +35,7 @@ describe("GET /categories", () => {
         expect(response.body).toEqual(expectedCategories);
         expect(response.body).toHaveLength(15);
         for (const category of response.body) {
+            expect(category.description.trim()).not.toBe("");
             expect(category.image).toMatch(/^https:\/\/res\.cloudinary\.com\//);
         }
     });

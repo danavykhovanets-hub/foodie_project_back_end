@@ -40,7 +40,12 @@ describe("GET /recipes", () => {
     owner = seedOwner;
 
     const [category, area, ingA, ingB] = await Promise.all([
-      prisma.category.create({ data: { name: `Search category ${SUFFIX}` } }),
+      prisma.category.create({
+        data: {
+          name: `Search category ${SUFFIX}`,
+          description: "Test category description",
+        },
+      }),
       prisma.area.create({ data: { name: `Search area ${SUFFIX}` } }),
       prisma.ingredient.create({ data: { name: `Search ingA ${SUFFIX}` } }),
       prisma.ingredient.create({ data: { name: `Search ingB ${SUFFIX}` } }),

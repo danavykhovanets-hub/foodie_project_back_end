@@ -81,7 +81,12 @@ describe("GET /users/me", () => {
             password: "hashed-password",
           },
         }),
-        prisma.category.create({ data: { name: TEST_CATEGORY_NAME } }),
+        prisma.category.create({
+          data: {
+            name: TEST_CATEGORY_NAME,
+            description: "Test category description",
+          },
+        }),
       ]);
     currentUserId = currentUser.id;
     noFavoritesUserId = noFavoritesUser.id;
