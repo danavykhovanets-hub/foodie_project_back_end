@@ -71,6 +71,10 @@ export const userPublicProfileSchema = z.object({
     example:
       "https://res.cloudinary.com/demo/image/upload/v1/foodies/avatars/def456.jpg",
   }),
+  recipesCount: countSchema.openapi({
+    description: "Recipes created by the user",
+    example: 12,
+  }),
 });
 
 export type UserPublicProfile = z.infer<typeof userPublicProfileSchema>;

@@ -117,8 +117,14 @@ describe("Users controller: get followers", () => {
       id: "64c8d958249fae54bae90bb8",
       name: "Jane Doe",
       avatar: "https://example.com/jane.jpg",
+      recipesCount: 3,
     },
-    { id: "64c8d958249fae54bae90bb7", name: "Bob Smith", avatar: null },
+    {
+      id: "64c8d958249fae54bae90bb7",
+      name: "Bob Smith",
+      avatar: null,
+      recipesCount: 0,
+    },
   ];
 
   beforeEach(() => {
@@ -175,8 +181,14 @@ describe("Users controller: get following", () => {
       id: "64c8d958249fae54bae90bb8",
       name: "Jane Doe",
       avatar: "https://example.com/jane.jpg",
+      recipesCount: 3,
     },
-    { id: "64c8d958249fae54bae90bb7", name: "Bob Smith", avatar: null },
+    {
+      id: "64c8d958249fae54bae90bb7",
+      name: "Bob Smith",
+      avatar: null,
+      recipesCount: 0,
+    },
   ];
 
   beforeEach(() => {

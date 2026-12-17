@@ -1,7 +1,34 @@
 import { describe, expect, it } from "vitest";
 
 import { INVALID_USER_ID_MESSAGE } from "../../../src/constants/users.ts";
-import { userIdParamsSchema } from "../../../src/validators/usersValidator.ts";
+import {
+  userIdParamsSchema,
+  userPublicProfileSchema,
+} from "../../../src/validators/usersValidator.ts";
+
+describe("userPublicProfileSchema", () => {
+  it("accepts a public profile with the recipe count", () => {
+    expect(
+      userPublicProfileSchema.safeParse({
+        id: "64c8d958249fae54bae90bb8",
+        name: "Jane Doe",
+        avatar: "https://example.com/jane.jpg",
+        recipesCount: 12,
+      }).success,
+    ).toBe(true);
+  });
+
+  it("rejects a negative recipe count", () => {
+    expect(
+      userPublicProfileSchema.safeParse({
+        id: "64c8d958249fae54bae90bb8",
+        name: "Jane Doe",
+        avatar: null,
+        recipesCount: -1,
+      }).success,
+    ).toBe(false);
+  });
+});
 
 describe("userIdParamsSchema", () => {
   it.each([

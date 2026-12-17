@@ -131,11 +131,13 @@ describe("Users service: get followers", () => {
     id: "64c8d958249fae54bae90bb8",
     name: "Jane Doe",
     avatar: "https://example.com/jane.jpg",
+    _count: { recipes: 3 },
   };
   const bob = {
     id: "64c8d958249fae54bae90bb7",
     name: "Bob Smith",
     avatar: null,
+    _count: { recipes: 0 },
   };
 
   beforeEach(() => {
@@ -148,7 +150,20 @@ describe("Users service: get followers", () => {
       { follower: bob },
     ]);
 
-    expect(await getFollowers(USER_ID)).toEqual([jane, bob]);
+    expect(await getFollowers(USER_ID)).toEqual([
+      {
+        id: jane.id,
+        name: jane.name,
+        avatar: jane.avatar,
+        recipesCount: 3,
+      },
+      {
+        id: bob.id,
+        name: bob.name,
+        avatar: bob.avatar,
+        recipesCount: 0,
+      },
+    ]);
   });
 
   it("returns an empty list when nobody follows the user", async () => {
@@ -165,7 +180,14 @@ describe("Users service: get followers", () => {
     expect(findManyFollowsMock).toHaveBeenCalledWith({
       where: { followingId: USER_ID },
       select: {
-        follower: { select: { id: true, name: true, avatar: true } },
+        follower: {
+          select: {
+            id: true,
+            name: true,
+            avatar: true,
+            _count: { select: { recipes: true } },
+          },
+        },
       },
       orderBy: { createdAt: "desc" },
     });
@@ -183,11 +205,13 @@ describe("Users service: get following", () => {
     id: "64c8d958249fae54bae90bb8",
     name: "Jane Doe",
     avatar: "https://example.com/jane.jpg",
+    _count: { recipes: 3 },
   };
   const bob = {
     id: "64c8d958249fae54bae90bb7",
     name: "Bob Smith",
     avatar: null,
+    _count: { recipes: 0 },
   };
 
   beforeEach(() => {
@@ -200,7 +224,20 @@ describe("Users service: get following", () => {
       { following: bob },
     ]);
 
-    expect(await getFollowing(USER_ID)).toEqual([jane, bob]);
+    expect(await getFollowing(USER_ID)).toEqual([
+      {
+        id: jane.id,
+        name: jane.name,
+        avatar: jane.avatar,
+        recipesCount: 3,
+      },
+      {
+        id: bob.id,
+        name: bob.name,
+        avatar: bob.avatar,
+        recipesCount: 0,
+      },
+    ]);
   });
 
   it("returns an empty list when the user follows nobody", async () => {
@@ -217,7 +254,14 @@ describe("Users service: get following", () => {
     expect(findManyFollowsMock).toHaveBeenCalledWith({
       where: { followerId: USER_ID },
       select: {
-        following: { select: { id: true, name: true, avatar: true } },
+        following: {
+          select: {
+            id: true,
+            name: true,
+            avatar: true,
+            _count: { select: { recipes: true } },
+          },
+        },
       },
       orderBy: { createdAt: "desc" },
     });
