@@ -92,7 +92,26 @@ const userPublicProfileSelect = {
   id: true,
   name: true,
   avatar: true,
+  _count: {
+    select: {
+      recipes: true,
+    },
+  },
 } satisfies Prisma.UserSelect;
+
+const toUserPublicProfile = (user: {
+  id: string;
+  name: string;
+  avatar: string | null;
+  _count: { recipes: number };
+}): UserPublicProfile => {
+  const { _count, ...profile } = user;
+
+  return {
+    ...profile,
+    recipesCount: _count.recipes,
+  };
+};
 
 export const getFollowers = async (
   userId: string,
@@ -103,7 +122,7 @@ export const getFollowers = async (
     orderBy: { createdAt: "desc" },
   });
 
-  return follows.map(({ follower }) => follower);
+  return follows.map(({ follower }) => toUserPublicProfile(follower));
 };
 
 export const getFollowing = async (
@@ -115,13 +134,10 @@ export const getFollowing = async (
     orderBy: { createdAt: "desc" },
   });
 
-  return follows.map(({ following }) => following);
+  return follows.map(({ following }) => toUserPublicProfile(following));
 };
 
-export const followUser = async (
-  followerId: string,
-  followingId: string,
-) => {
+export const followUser = async (followerId: string, followingId: string) => {
   if (followerId === followingId) {
     throw createHttpError(400, SELF_FOLLOW_MESSAGE);
   }
@@ -148,10 +164,7 @@ export const followUser = async (
   }
 };
 
-export const unfollowUser = async (
-  followerId: string,
-  followingId: string,
-) => {
+export const unfollowUser = async (followerId: string, followingId: string) => {
   const { count } = await prisma.follow.deleteMany({
     where: { followerId, followingId },
   });
