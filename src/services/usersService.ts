@@ -26,6 +26,10 @@ const currentUserSelect = {
     select: { recipeId: true },
     orderBy: [{ createdAt: "desc" }, { recipeId: "desc" }],
   },
+  following: {
+    select: { followingId: true },
+    orderBy: [{ createdAt: "desc" }, { followingId: "desc" }],
+  },
   _count: {
     select: {
       recipes: true,
@@ -45,8 +49,10 @@ export const getCurrentUser = async (
 
   if (!user) return null;
 
-  const { _count: counts, favorites, ...profile } = user;
+  const { _count: counts, favorites, following, ...profile } = user;
+
   const favoriteIds = favorites.map(({ recipeId }) => recipeId);
+  const followingIds = following.map(({ followingId }) => followingId);
 
   return {
     ...profile,
@@ -55,6 +61,7 @@ export const getCurrentUser = async (
     followersCount: counts.followers,
     followingCount: counts.following,
     favoriteIds,
+    followingIds,
   };
 };
 

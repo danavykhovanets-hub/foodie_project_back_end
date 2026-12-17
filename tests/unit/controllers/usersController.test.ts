@@ -49,6 +49,7 @@ const currentUser: CurrentUser = {
   followersCount: 2,
   followingCount: 1,
   favoriteIds: ["recipe-3", "recipe-1", "recipe-2"],
+  followingIds: ["64c8d958249fae54bae90bb8"],
 };
 
 const req = { user: { id: USER_ID } } as Request;

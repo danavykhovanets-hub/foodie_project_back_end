@@ -44,6 +44,11 @@ export const currentUserSchema = z.object({
       "Ids of all recipes in the user's favorites, most recently added first",
     example: ["6462a8f74c3d0ddd28897fc1", "6462a8f74c3d0ddd28897fbc"],
   }),
+  followingIds: z.array(z.string()).openapi({
+    description:
+      "Ids of all users the current user follows, most recently followed first",
+    example: ["64c8d958249fae54bae90bb8", "64c8d958249fae54bae90bb7"],
+  }),
 });
 
 export type CurrentUser = z.infer<typeof currentUserSchema>;

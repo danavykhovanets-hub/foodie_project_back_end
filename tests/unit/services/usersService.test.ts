@@ -31,6 +31,7 @@ const dbUser = {
     { recipeId: "recipe-1" },
     { recipeId: "recipe-2" },
   ],
+  following: [{ followingId: "64c8d958249fae54bae90bb8" }],
   _count: { recipes: 4, followers: 2, following: 1 },
 };
 
@@ -54,6 +55,7 @@ describe("Users service: get current user", () => {
       followersCount: 2,
       followingCount: 1,
       favoriteIds: ["recipe-3", "recipe-1", "recipe-2"],
+      followingIds: ["64c8d958249fae54bae90bb8"],
     });
   });
 
@@ -66,6 +68,24 @@ describe("Users service: get current user", () => {
     const result = await getCurrentUser(USER_ID);
 
     expect(result).toMatchObject({ favoritesCount: 0, favoriteIds: [] });
+  });
+
+  it("returns an empty followingIds list when the user follows nobody", async () => {
+    findUniqueMock.mockResolvedValue({
+      ...dbUser,
+      following: [],
+      _count: {
+        ...dbUser._count,
+        following: 0,
+      },
+    });
+
+    const result = await getCurrentUser(USER_ID);
+
+    expect(result).toMatchObject({
+      followingCount: 0,
+      followingIds: [],
+    });
   });
 
   it("returns null when the user does not exist", async () => {
@@ -92,6 +112,10 @@ describe("Users service: get current user", () => {
     expect(query.select.favorites).toEqual({
       select: { recipeId: true },
       orderBy: [{ createdAt: "desc" }, { recipeId: "desc" }],
+    });
+    expect(query.select.following).toEqual({
+      select: { followingId: true },
+      orderBy: [{ createdAt: "desc" }, { followingId: "desc" }],
     });
   });
 
