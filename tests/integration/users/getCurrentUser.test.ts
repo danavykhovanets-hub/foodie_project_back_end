@@ -131,7 +131,7 @@ describe("GET /users/me", () => {
     await prisma.follow.createMany({
       data: [
         { followerId: otherUser.id, followingId: currentUser.id },
-        { followerId: currentUser.id, followingId: otherUser.id },
+        { followerId: currentUser.id, followingId: noFavoritesUser.id },
       ],
     });
   });
@@ -161,6 +161,7 @@ describe("GET /users/me", () => {
       followersCount: 1,
       followingCount: 1,
       favoriteIds: [FAV_1, FAV_2, FAV_3, FAV_5, FAV_4],
+      followingIds: [noFavoritesUserId],
     });
     expect(response.body.favoriteIds).not.toContain(otherUserFavoriteId);
     expect(response.body.favoritesCount).toBe(response.body.favoriteIds.length);
@@ -175,6 +176,40 @@ describe("GET /users/me", () => {
     expect(response.body).toMatchObject({
       favoritesCount: 0,
       favoriteIds: [],
+      followingCount: 0,
+      followingIds: [],
+    });
+  });
+
+  it("updates followingIds after follow and unfollow", async () => {
+    authenticatedUser.id = noFavoritesUserId;
+
+    const followResponse = await request(app).post(
+      `/users/${currentUserId}/follow`,
+    );
+
+    expect(followResponse.status).toBe(201);
+
+    const profileAfterFollow = await request(app).get("/users/me");
+
+    expect(profileAfterFollow.status).toBe(200);
+    expect(profileAfterFollow.body).toMatchObject({
+      followingCount: 1,
+      followingIds: [currentUserId],
+    });
+
+    const unfollowResponse = await request(app).delete(
+      `/users/${currentUserId}/follow`,
+    );
+
+    expect(unfollowResponse.status).toBe(204);
+
+    const profileAfterUnfollow = await request(app).get("/users/me");
+
+    expect(profileAfterUnfollow.status).toBe(200);
+    expect(profileAfterUnfollow.body).toMatchObject({
+      followingCount: 0,
+      followingIds: [],
     });
   });
 
