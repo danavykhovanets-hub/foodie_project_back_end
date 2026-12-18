@@ -5,34 +5,34 @@ import { describe, expect, it } from "vitest";
 import { limiter } from "../../../src/utils/limiters.ts";
 
 describe("limiter", () => {
-  it("should allow requests within the configured limit", async () => {
+  it("should allow requests within the configured non-GET limit", async () => {
     const app = express();
 
     app.use(limiter(3));
 
-    app.get("/test", (_req, res) => {
+    app.post("/test", (_req, res) => {
       res.status(200).json({ message: "Success" });
     });
 
-    const response = await request(app).get("/test");
+    const response = await request(app).post("/test");
 
     expect(response.status).toBe(200);
     expect(response.body).toEqual({ message: "Success" });
   });
 
-  it("should block requests exceeding the configured limit", async () => {
+  it("should block non-GET requests exceeding the configured limit", async () => {
     const app = express();
 
     app.use(limiter(2));
 
-    app.get("/test", (_req, res) => {
+    app.post("/test", (_req, res) => {
       res.status(200).json({ message: "Success" });
     });
 
-    await request(app).get("/test");
-    await request(app).get("/test");
+    await request(app).post("/test");
+    await request(app).post("/test");
 
-    const response = await request(app).get("/test");
+    const response = await request(app).post("/test");
 
     expect(response.status).toBe(429);
     expect(response.body).toEqual({
@@ -40,16 +40,34 @@ describe("limiter", () => {
     });
   });
 
-  it("should include standard rate limit headers", async () => {
+  it("should allow GET requests within the fixed limit of 300", async () => {
     const app = express();
 
-    app.use(limiter(3));
+    app.use(limiter(2));
 
     app.get("/test", (_req, res) => {
       res.sendStatus(200);
     });
 
-    const response = await request(app).get("/test");
+    const firstResponse = await request(app).get("/test");
+    const secondResponse = await request(app).get("/test");
+    const thirdResponse = await request(app).get("/test");
+
+    expect(firstResponse.status).toBe(200);
+    expect(secondResponse.status).toBe(200);
+    expect(thirdResponse.status).toBe(200);
+  });
+
+  it("should include standard rate limit headers", async () => {
+    const app = express();
+
+    app.use(limiter(3));
+
+    app.post("/test", (_req, res) => {
+      res.sendStatus(200);
+    });
+
+    const response = await request(app).post("/test");
 
     expect(response.headers["ratelimit"]).toBeDefined();
     expect(response.headers["ratelimit-policy"]).toBeDefined();
@@ -63,16 +81,16 @@ describe("limiter", () => {
 
     app.use(limiter(1));
 
-    app.get("/test", (_req, res) => {
+    app.post("/test", (_req, res) => {
       res.sendStatus(200);
     });
 
     const firstResponse = await request(app)
-      .get("/test")
+      .post("/test")
       .set("X-Forwarded-For", "192.168.1.1");
 
     const secondResponse = await request(app)
-      .get("/test")
+      .post("/test")
       .set("X-Forwarded-For", "192.165.1.2");
 
     expect(firstResponse.status).toBe(200);
