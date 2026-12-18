@@ -11,6 +11,7 @@ const SUFFIX = randomUUID().slice(0, 8);
 const PUBLIC_ID = `foodies/recipes/integration-${SUFFIX}`;
 
 let owner: { id: string; name: string; avatar: string | null };
+let otherOwnerId: string;
 let categoryId: string;
 let areaId: string;
 let ingAId: string;
@@ -38,6 +39,16 @@ describe("GET /recipes", () => {
       }),
     ]);
     owner = seedOwner;
+
+    const otherOwner = await prisma.user.create({
+      data: {
+        name: "Search owner",
+        email: `search-owner-${SUFFIX}@example.com`,
+        password: "hashed",
+      },
+    });
+
+    otherOwnerId = otherOwner.id;
 
     const [category, area, ingA, ingB] = await Promise.all([
       prisma.category.create({
@@ -71,9 +82,10 @@ describe("GET /recipes", () => {
           description: `Fixture ${fixture.key}`,
           instructions: "Cook",
           thumb: `https://example.com/${fixture.key}.jpg`,
-          thumbPublicId: "thumbPublicId" in fixture ? fixture.thumbPublicId : null,
+          thumbPublicId:
+            "thumbPublicId" in fixture ? fixture.thumbPublicId : null,
           createdAt: new Date(base + index * 1000),
-          ownerId: owner.id,
+          ownerId: fixture.key === "r2" ? otherOwnerId : owner.id,
           categoryId: fixture.categoryId,
           areaId: "areaId" in fixture ? fixture.areaId : null,
           ...("ingredient" in fixture && {
@@ -93,6 +105,9 @@ describe("GET /recipes", () => {
     await prisma.recipe.deleteMany({
       where: { id: { in: Object.values(recipeIds).filter(Boolean) } },
     });
+    if (otherOwnerId) {
+      await prisma.user.delete({ where: { id: otherOwnerId } });
+    }
     await prisma.ingredient.deleteMany({
       where: { id: { in: [ingAId, ingBId].filter(Boolean) } },
     });
@@ -161,6 +176,55 @@ describe("GET /recipes", () => {
     expect(ids(res.body)).toEqual([recipeIds.r5, recipeIds.r3, recipeIds.r1]);
   });
 
+  it("filters by ownerId", async () => {
+    const res = await request(app).get(`/recipes?ownerId=${otherOwnerId}`);
+
+    expect(res.status).toBe(200);
+    expect(ids(res.body)).toEqual([recipeIds.r2]);
+    expect(res.body.data[0].owner.id).toBe(otherOwnerId);
+    expect(res.body.pagination.total).toBe(1);
+  });
+
+  it("combines ownerId with categoryId and pagination", async () => {
+    const page1 = await request(app).get(
+      `/recipes?ownerId=${owner.id}&categoryId=${categoryId}&limit=2&page=1`,
+    );
+
+    const page2 = await request(app).get(
+      `/recipes?ownerId=${owner.id}&categoryId=${categoryId}&limit=2&page=2`,
+    );
+
+    expect(page1.status).toBe(200);
+    expect(page2.status).toBe(200);
+
+    expect(ids(page1.body)).toEqual([recipeIds.r4, recipeIds.r3]);
+    expect(ids(page2.body)).toEqual([recipeIds.r1]);
+
+    expect(page2.body.pagination).toEqual({
+      total: 3,
+      page: 2,
+      totalPages: 2,
+      perPage: 2,
+    });
+  });
+
+  it("returns empty data when owner exists but no recipes match", async () => {
+    const res = await request(app).get(
+      `/recipes?ownerId=${otherOwnerId}&ingredientId=${ingAId}`,
+    );
+
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({
+      data: [],
+      pagination: {
+        total: 0,
+        page: 1,
+        totalPages: 0,
+        perPage: 12,
+      },
+    });
+  });
+
   it("combines filters with AND", async () => {
     const twoFilters = await request(app).get(
       `/recipes?categoryId=${categoryId}&ingredientId=${ingAId}`,
@@ -205,6 +269,7 @@ describe("GET /recipes", () => {
     ["categoryId", "Category not found"],
     ["areaId", "Area not found"],
     ["ingredientId", "Ingredient not found"],
+    ["ownerId", "User not found"],
   ])("responds 400 when %s does not exist", async (param, error) => {
     const res = await request(app).get(`/recipes?${param}=${MISSING_ID}`);
 
@@ -243,7 +308,9 @@ describe("GET /recipes", () => {
 
   it("ignores empty query parameters", async () => {
     const [empty, none] = await Promise.all([
-      request(app).get("/recipes?categoryId=&ingredientId=&page=&limit="),
+      request(app).get(
+        "/recipes?categoryId=&ingredientId=&ownerId=&page=&limit=",
+      ),
       request(app).get("/recipes"),
     ]);
 
@@ -254,6 +321,7 @@ describe("GET /recipes", () => {
   it.each([
     ["page=abc", "page"],
     ["categoryId=bad", "categoryId"],
+    ["ownerId=bad", "ownerId"],
     ["page=1&page=2", "page"],
     ["limit=13", "limit"],
   ])("responds 400 for %s", async (query, field) => {

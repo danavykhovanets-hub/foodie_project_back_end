@@ -1,6 +1,8 @@
 import { RECIPE_FIELD_LIMITS as LIMITS } from "../constants/recipes.ts";
 import { z } from "./config.ts";
 
+import { INVALID_USER_ID_MESSAGE } from "../constants/users.ts";
+
 const idSchema = (message: string) =>
   z.string().regex(/^[a-zA-Z0-9]{20,30}$/, message);
 
@@ -35,6 +37,7 @@ export const recipesQuerySchema = z.object({
   categoryId: optionalIdQuery("Invalid category id"),
   areaId: optionalIdQuery("Invalid area id"),
   ingredientId: optionalIdQuery("Invalid ingredient id"),
+  ownerId: optionalIdQuery(INVALID_USER_ID_MESSAGE),
   ...paginationQuery(RECIPES_MAX_LIMIT),
 });
 
