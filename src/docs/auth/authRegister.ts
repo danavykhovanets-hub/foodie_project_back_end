@@ -39,9 +39,9 @@ const registerResponseSchema = z.object({
   }),
 });
 
-const RegisterSchema = registry.register("User Register Data", registerSchema);
+const RegisterSchema = registry.register("UserRegisterData", registerSchema);
 export const UserSchema = registry.register(
-  "User Response Details",
+  "UserResponseDetails",
   registerResponseSchema,
 );
 
@@ -58,7 +58,16 @@ registry.registerPath({
   responses: {
     ...showResponseType(201, "User registered successfully", UserSchema),
     ...showResponseType(409, "Email already taken", ErrorResponseSchema),
-    ...showResponseType(422, "Validation error", ValidationErrorResponseSchema),
+    ...showResponseType(
+      400,
+      "Validation or file upload error",
+      z.union([ValidationErrorResponseSchema, ErrorResponseSchema]),
+    ),
     ...showResponseType(500, "Internal Server Error", ErrorResponseSchema),
+    ...showResponseType(
+      502,
+      "Image upload to Cloudinary failed",
+      ErrorResponseSchema,
+    ),
   },
 });

@@ -10,7 +10,7 @@ import {
 import { loginSchema } from "../../validators/authValidator.ts";
 import { UserSchema } from "./authRegister.ts";
 
-const LoginSchema = registry.register("User Login Data", loginSchema);
+const LoginSchema = registry.register("UserLoginData", loginSchema);
 
 registry.registerPath({
   method: "post",
@@ -25,7 +25,7 @@ registry.registerPath({
   responses: {
     ...showResponseType(200, "User logged in successfully", UserSchema),
     ...showResponseType(401, "Invalid credentials", ErrorResponseSchema),
-    ...showResponseType(422, "Validation error", ValidationErrorResponseSchema),
+    ...showResponseType(400, "Validation error", ValidationErrorResponseSchema),
     ...showResponseType(500, "Internal Server Error", ErrorResponseSchema),
   },
 });
