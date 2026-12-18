@@ -8,6 +8,9 @@ export const getAllAreas = async () => {
         id: true,
         name: true,
       },
+      orderBy: {
+        name: "asc",
+      },
     });
   } catch (error) {
     throw createHttpError(500, "Failed to retrieve areas", {
