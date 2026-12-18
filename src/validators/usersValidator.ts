@@ -4,6 +4,8 @@ import {
   USER_ID_PATTERN,
 } from "../constants/users.ts";
 
+import { userRecipePreviewSchema } from "./recipesValidator.ts";
+
 export const userIdParamsSchema = z.object({
   id: z
     .string()
@@ -78,6 +80,44 @@ export const userPublicProfileSchema = z.object({
 });
 
 export type UserPublicProfile = z.infer<typeof userPublicProfileSchema>;
+
+const paginationParam = (max: number, defaultValue: number) =>
+  z.preprocess(
+    (value) => (value === "" ? undefined : value),
+    z.coerce.number().int().min(1).max(max).default(defaultValue),
+  );
+
+export const userConnectionsQuerySchema = z.object({
+  page: paginationParam(10000, 1),
+  limit: paginationParam(12, 5),
+});
+
+export type UserConnectionsQuery = z.infer<typeof userConnectionsQuerySchema>;
+
+export const userConnectionSchema = userPublicProfileSchema.extend({
+  recentRecipes: z.array(
+    userRecipePreviewSchema.pick({
+      id: true,
+      title: true,
+      thumb: true,
+      thumbPublicId: true,
+    }),
+  ),
+});
+
+export type UserConnection = z.infer<typeof userConnectionSchema>;
+
+export const userConnectionsPageSchema = z.object({
+  data: z.array(userConnectionSchema),
+  pagination: z.object({
+    total: z.number().int(),
+    page: z.number().int(),
+    totalPages: z.number().int(),
+    perPage: z.number().int(),
+  }),
+});
+
+export type UserConnectionsPage = z.infer<typeof userConnectionsPageSchema>;
 
 export const followResponseSchema = z.object({
   followingId: z.string().openapi({

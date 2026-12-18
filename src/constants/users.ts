@@ -6,3 +6,4 @@ export const SELF_FOLLOW_MESSAGE = "You cannot follow yourself";
 export const FOLLOW_ALREADY_EXISTS_MESSAGE = "Already following this user";
 export const AVATAR_REQUIRED_MESSAGE = "Avatar file is required";
 export const INVALID_AVATAR_MESSAGE = "Invalid avatar image";
+export const FOLLOWING_PRIVATE_MESSAGE = "Following list is private";

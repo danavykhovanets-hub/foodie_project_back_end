@@ -5,3 +5,4 @@ export * as userByIdOpenAPI from "./usersGetById.ts";
 export * as unfollowUserOpenAPI from "./usersUnfollow.ts";
 export * as followUserOpenAPI from "./usersFollow.ts";
 export * as updateAvatarOpenAPI from "./usersUpdateAvatar.ts";
+export * as profileConnectionsOpenAPI from "./usersProfileConnections.ts";
