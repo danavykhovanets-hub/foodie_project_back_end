@@ -31,7 +31,16 @@ const app = express();
 app.set("trust proxy", 1);
 
 // --- Logging: one log line for every HTTP request (including blocked ones) ---
-app.use(pinoHttp({ logger }));
+app.use(
+    pinoHttp({
+        logger,
+        redact: [
+            "req.headers.authorization",
+            "req.headers.cookie",
+            "res.headers['set-cookie']",
+        ],
+    }),
+);
 
 // --- Security ---
 

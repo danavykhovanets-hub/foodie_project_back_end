@@ -36,9 +36,9 @@ export const registerSchema = z.object({
   }),
 });
 
-export const loginSchema = registerSchema
-  .pick({
-    email: true,
-    password: true,
+export const loginSchema = z
+  .object({
+    email: registerSchema.shape.email,
+    password: z.string().min(1),
   })
   .strict();

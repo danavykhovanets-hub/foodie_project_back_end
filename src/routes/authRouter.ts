@@ -3,6 +3,7 @@ import { Router } from "express";
 import authenticate from "../middleware/authenticate.ts";
 import { validateBody } from "../middleware/validate.ts";
 import { uploadImage } from "../middleware/upload.ts";
+import { clearRefreshTokenCookie } from "../utils/tokens.ts";
 
 import { registerSchema, loginSchema } from "../validators/authValidator.ts";
 
@@ -26,6 +27,14 @@ authRouter.post("/login", validateBody(loginSchema), login);
 
 authRouter.post("/refresh", refresh);
 
-authRouter.post("/logout", authenticate, logout);
+authRouter.post(
+  "/logout",
+  (_req, res, next) => {
+    clearRefreshTokenCookie(res);
+    next();
+  },
+  authenticate,
+  logout,
+);
 
 export default authRouter;
