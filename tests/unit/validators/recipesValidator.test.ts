@@ -43,10 +43,17 @@ describe("recipesQuerySchema", () => {
         categoryId: "",
         areaId: "",
         ingredientId: "",
+        ownerId: "",
         page: "",
         limit: "",
       }),
     ).toEqual({ page: 1, limit: 12 });
+  });
+
+  it("accepts ownerId filter", () => {
+    expect(
+      recipesQuerySchema.parse({ ownerId: ID, page: "2", limit: "5" }),
+    ).toEqual({ ownerId: ID, page: 2, limit: 5 });
   });
 
   it("coerces numeric strings and keeps id filters", () => {
@@ -75,6 +82,8 @@ describe("recipesQuerySchema", () => {
     ["categoryId", "bad"],
     ["areaId", "a".repeat(31)],
     ["ingredientId", [ID, ID]],
+    ["ownerId", "bad"],
+    ["ownerId", [ID, ID]],
   ])("rejects %s=%s", (field, value) => {
     const result = recipesQuerySchema.safeParse({ [field]: value });
 
@@ -224,11 +233,7 @@ describe("createRecipeSchema", () => {
       },
       "ingredients",
     ],
-    [
-      "ingredients",
-      { ingredients: [{ id: ID }, { id: ID, measure: "1 cup" }] },
-      "ingredients",
-    ],
+    ["ingredients", { ingredients: [{ id: ID }, { id: ID }] }, "ingredients"],
     ["ingredients", { ingredients: [{ id: "bad" }] }, "ingredients.0.id"],
     [
       "ingredients",

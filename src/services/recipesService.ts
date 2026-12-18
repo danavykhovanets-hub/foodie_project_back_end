@@ -25,6 +25,8 @@ import type {
   UserRecipesQuery,
 } from "../validators/recipesValidator.ts";
 
+import { USER_NOT_FOUND_MESSAGE } from "../constants/users.ts";
+
 const recipeDetailsSelect = {
   id: true,
   title: true,
@@ -147,12 +149,14 @@ const assertFiltersExist = async ({
   categoryId,
   areaId,
   ingredientId,
+  ownerId,
 }: {
   categoryId?: string;
   areaId?: string | null;
   ingredientId?: string;
+  ownerId?: string;
 }) => {
-  const [category, area, ingredient] = await Promise.all([
+  const [category, area, ingredient, owner] = await Promise.all([
     categoryId &&
       prisma.category.findUnique({ where: { id: categoryId }, select: exists }),
     areaId && prisma.area.findUnique({ where: { id: areaId }, select: exists }),
@@ -161,16 +165,27 @@ const assertFiltersExist = async ({
         where: { id: ingredientId },
         select: exists,
       }),
+    ownerId &&
+      prisma.user.findUnique({
+        where: { id: ownerId },
+        select: exists,
+      }),
   ]);
 
   if (categoryId && !category) {
     throw createHttpError(400, CATEGORY_NOT_FOUND_MESSAGE);
   }
+
   if (areaId && !area) {
     throw createHttpError(400, AREA_NOT_FOUND_MESSAGE);
   }
+
   if (ingredientId && !ingredient) {
     throw createHttpError(400, INGREDIENT_NOT_FOUND_MESSAGE);
+  }
+
+  if (ownerId && !owner) {
+    throw createHttpError(400, USER_NOT_FOUND_MESSAGE);
   }
 };
 
@@ -283,12 +298,14 @@ export const findRecipes = async ({
   categoryId,
   areaId,
   ingredientId,
+  ownerId,
   page,
   limit,
 }: RecipesQuery): Promise<RecipesPage> => {
   const where: Prisma.RecipeWhereInput = {
     categoryId,
     areaId,
+    ownerId,
     ...(ingredientId && { ingredients: { some: { ingredientId } } }),
   };
 
@@ -305,7 +322,7 @@ export const findRecipes = async ({
 
   // Any match proves every filter exists, so the lookups run only for empty results.
   if (total === 0) {
-    await assertFiltersExist({ categoryId, areaId, ingredientId });
+    await assertFiltersExist({ categoryId, areaId, ingredientId, ownerId });
   }
 
   return {
