@@ -96,6 +96,5 @@ export const logout = async (req: Request, res: Response) => {
 
   showRequestInfoLog(`User ${req.user!.id} logged out successfully.`);
 
-  clearRefreshTokenCookie(res);
   res.status(204).send();
 };

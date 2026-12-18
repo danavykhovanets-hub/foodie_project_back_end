@@ -194,31 +194,13 @@ describe("loginSchema", () => {
   });
 
   describe("password validation", () => {
-    it("should reject passwords shorter than 8 characters", () => {
+    it("should accept non-empty passwords regardless of registration requirements", () => {
       const result = loginSchema.safeParse({
         ...validCredentials,
-        password: "Abc_123",
+        password: "simple",
       });
 
-      expect(result.success).toBe(false);
-    });
-
-    it("should reject passwords longer than 50 characters", () => {
-      const result = loginSchema.safeParse({
-        ...validCredentials,
-        password: "A".repeat(50) + "!",
-      });
-
-      expect(result.success).toBe(false);
-    });
-
-    it("should reject passwords without special characters", () => {
-      const result = loginSchema.safeParse({
-        ...validCredentials,
-        password: "myPassword123",
-      });
-
-      expect(result.success).toBe(false);
+      expect(result.success).toBe(true);
     });
 
     it("should reject an empty password", () => {

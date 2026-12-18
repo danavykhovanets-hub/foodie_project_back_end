@@ -100,6 +100,14 @@ describe("POST /auth/logout", () => {
       const response = await request(app).post("/auth/logout");
 
       expect(response.status).toBe(401);
+      const cookies = response.headers["set-cookie"] ?? [];
+      const cookieArray = Array.isArray(cookies) ? cookies : [cookies];
+      expect(
+        cookieArray.some(
+          (cookie) =>
+            cookie.startsWith("refreshToken=") && cookie.includes("Expires="),
+        ),
+      ).toBe(true);
     });
 
     it("should return 401 when the access token is invalid", async () => {
@@ -108,6 +116,14 @@ describe("POST /auth/logout", () => {
         .set("Authorization", "Bearer invalid-access-token");
 
       expect(response.status).toBe(401);
+      const cookies = response.headers["set-cookie"] ?? [];
+      const cookieArray = Array.isArray(cookies) ? cookies : [cookies];
+      expect(
+        cookieArray.some(
+          (cookie) =>
+            cookie.startsWith("refreshToken=") && cookie.includes("Expires="),
+        ),
+      ).toBe(true);
     });
   });
 });
