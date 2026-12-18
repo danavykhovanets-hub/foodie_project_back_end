@@ -109,7 +109,7 @@ describe("POST /auth/login", () => {
     it("should return 401 when the password is incorrect", async () => {
       const response = await request(app).post("/auth/login").send({
         email: TEST_EMAIL,
-        password: "wrongPassword_123",
+        password: "simple",
       });
 
       expect(response.status).toBe(401);
