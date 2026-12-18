@@ -31,6 +31,9 @@ const user = {
 
 function createMocks(authorization?: string) {
   const req = {
+    id: "request-123",
+    method: "GET",
+    originalUrl: "/test",
     headers: authorization ? { authorization } : {},
   } as Request;
 
@@ -103,7 +106,11 @@ describe("authenticate middleware", () => {
       message: "Invalid token",
     });
 
-    expect(verifyTokenMock).toHaveBeenCalledWith(token, "access");
+    expect(verifyTokenMock).toHaveBeenCalledWith(token, "access", {
+      requestId: "request-123",
+      method: "GET",
+      url: "/test",
+    });
     expect(findUniqueMock).not.toHaveBeenCalled();
     expect(next).not.toHaveBeenCalled();
   });
@@ -118,7 +125,11 @@ describe("authenticate middleware", () => {
       message: "User not found",
     });
 
-    expect(verifyTokenMock).toHaveBeenCalledWith(token, "access");
+    expect(verifyTokenMock).toHaveBeenCalledWith(token, "access", {
+      requestId: "request-123",
+      method: "GET",
+      url: "/test",
+    });
     expect(findUniqueMock).toHaveBeenCalledWith({
       where: { id: userId },
       omit: { password: true },
@@ -131,7 +142,11 @@ describe("authenticate middleware", () => {
 
     await authenticate(req, res, next);
 
-    expect(verifyTokenMock).toHaveBeenCalledWith(token, "access");
+    expect(verifyTokenMock).toHaveBeenCalledWith(token, "access", {
+      requestId: "request-123",
+      method: "GET",
+      url: "/test",
+    });
     expect(findUniqueMock).toHaveBeenCalledWith({
       where: { id: userId },
       omit: { password: true },

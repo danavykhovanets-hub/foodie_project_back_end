@@ -214,7 +214,9 @@ describe("registerUser", () => {
 
       expect(warningLogMock).toHaveBeenCalledWith(
         "Registration failed: email already taken",
-        expect.objectContaining(REQUEST_METADATA),
+        undefined,
+        undefined,
+        REQUEST_METADATA,
       );
 
       expect(hashMock).not.toHaveBeenCalled();
@@ -301,7 +303,9 @@ describe("loginUser", () => {
 
       expect(warningLogMock).toHaveBeenCalledWith(
         "Login failed: invalid credentials",
-        expect.objectContaining(LOGIN_REQUEST_METADATA),
+        undefined,
+        undefined,
+        LOGIN_REQUEST_METADATA,
       );
 
       expect(compareMock).not.toHaveBeenCalled();
@@ -326,7 +330,9 @@ describe("loginUser", () => {
 
       expect(warningLogMock).toHaveBeenCalledWith(
         "Login failed: invalid credentials",
-        expect.objectContaining(LOGIN_REQUEST_METADATA),
+        undefined,
+        undefined,
+        LOGIN_REQUEST_METADATA,
       );
     });
   });
@@ -357,11 +363,16 @@ describe("refreshUserTokens", () => {
       expect(result).toEqual(NEW_TOKENS);
       expect(verifyTokenMock).toHaveBeenCalledWith(
         VALID_REFRESH_INPUT.refreshToken,
+        "refresh",
+        REFRESH_REQUEST_METADATA,
       );
       expect(findUniqueMock).toHaveBeenCalledWith({
         where: { id: TEST_USER.id },
       });
-      expect(createTokensMock).toHaveBeenCalledWith(TEST_USER.id);
+      expect(createTokensMock).toHaveBeenCalledWith(
+        TEST_USER.id,
+        REFRESH_REQUEST_METADATA,
+      );
       expect(deleteManyMock).not.toHaveBeenCalled();
       expect(warningLogMock).not.toHaveBeenCalled();
     });
@@ -426,9 +437,9 @@ describe("refreshUserTokens", () => {
 
       expect(warningLogMock).toHaveBeenCalledWith(
         "Refresh failed: user not found",
-        expect.objectContaining(REFRESH_REQUEST_METADATA),
         undefined,
-        { userId: TEST_USER.id },
+        undefined,
+        { ...REFRESH_REQUEST_METADATA, userId: TEST_USER.id },
       );
 
       expect(createTokensMock).not.toHaveBeenCalled();

@@ -6,7 +6,10 @@ import {
   setRefreshTokenCookie,
   clearRefreshTokenCookie,
 } from "../utils/tokens.ts";
-import { showRequestInfoLog } from "../utils/loggers.ts";
+import {
+  getRequestLogContext,
+  showRequestInfoLog,
+} from "../utils/loggers.ts";
 
 import {
   registerUser,
@@ -17,11 +20,7 @@ import {
 
 export const register = async (req: Request, res: Response) => {
   const { name, email, password } = req.body;
-  const requestMetadata = {
-    requestId: String(req.id),
-    method: req.method,
-    url: req.originalUrl,
-  };
+  const requestMetadata = getRequestLogContext(req);
 
   const newUser = await registerUser({
     name,
@@ -33,8 +32,11 @@ export const register = async (req: Request, res: Response) => {
 
   showRequestInfoLog(`User ${newUser.id} added to the database.`, req);
 
-  const { accessToken, refreshToken } = await createTokens(newUser.id);
-  setRefreshTokenCookie(res, refreshToken);
+  const { accessToken, refreshToken } = await createTokens(
+    newUser.id,
+    requestMetadata,
+  );
+  setRefreshTokenCookie(res, refreshToken, requestMetadata);
 
   showRequestInfoLog(`User ${newUser.id} registered successfully.`, req);
   res.status(201).json({
@@ -45,16 +47,15 @@ export const register = async (req: Request, res: Response) => {
 
 export const login = async (req: Request, res: Response) => {
   const { email, password } = req.body;
-  const requestMetadata = {
-    requestId: String(req.id),
-    method: req.method,
-    url: req.originalUrl,
-  };
+  const requestMetadata = getRequestLogContext(req);
 
   const user = await loginUser({ email, password, requestMetadata });
 
-  const { accessToken, refreshToken } = await createTokens(user.id);
-  setRefreshTokenCookie(res, refreshToken);
+  const { accessToken, refreshToken } = await createTokens(
+    user.id,
+    requestMetadata,
+  );
+  setRefreshTokenCookie(res, refreshToken, requestMetadata);
 
   showRequestInfoLog(`User ${user.id} logged in successfully..`, req);
 
@@ -70,21 +71,17 @@ export const refresh = async (req: Request, res: Response) => {
     throw createHttpError(401, "Refresh token is not provided");
   }
 
-  const requestMetadata = {
-    requestId: String(req.id),
-    method: req.method,
-    url: req.originalUrl,
-  };
+  const requestMetadata = getRequestLogContext(req);
 
   try {
     const { accessToken, refreshToken: newRefreshToken } =
       await refreshUserTokens({ refreshToken, requestMetadata });
-    setRefreshTokenCookie(res, newRefreshToken);
+    setRefreshTokenCookie(res, newRefreshToken, requestMetadata);
 
     res.json({ accessToken });
   } catch (error) {
     if (error instanceof HttpError && error.status === 401) {
-      clearRefreshTokenCookie(res);
+      clearRefreshTokenCookie(res, requestMetadata);
     }
 
     throw error;
@@ -94,7 +91,7 @@ export const refresh = async (req: Request, res: Response) => {
 export const logout = async (req: Request, res: Response) => {
   await logoutUser(req.user!.id);
 
-  showRequestInfoLog(`User ${req.user!.id} logged out successfully.`);
+  showRequestInfoLog(`User ${req.user!.id} logged out successfully.`, req);
 
   res.status(204).send();
 };

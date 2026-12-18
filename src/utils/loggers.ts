@@ -3,6 +3,18 @@ import logger from "../logger.ts";
 
 type LogLevel = "info" | "warn" | "error";
 
+export type RequestLogContext = Record<string, unknown> & {
+  requestId: string;
+  method: string;
+  url: string;
+};
+
+export const getRequestLogContext = (req: Request): RequestLogContext => ({
+  requestId: String(req.id),
+  method: req.method,
+  url: req.originalUrl,
+});
+
 const showRequestLog = (
   level: LogLevel,
   message: string,
