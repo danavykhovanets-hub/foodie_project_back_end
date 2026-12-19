@@ -5,7 +5,10 @@ import prisma from "../../prisma/client.ts";
 
 import { verifyToken } from "../utils/tokens.ts";
 
-import { showRequestWarningLog } from "../utils/loggers.ts";
+import {
+  getRequestLogContext,
+  showRequestWarningLog,
+} from "../utils/loggers.ts";
 
 const authenticate = async (
   req: Request,
@@ -25,7 +28,11 @@ const authenticate = async (
     throw createHttpError(401, "Expected authorization header: Bearer <token>");
   }
 
-  const { data, error } = verifyToken(token, "access");
+  const { data, error } = verifyToken(
+    token,
+    "access",
+    getRequestLogContext(req),
+  );
   if (error || !data) {
     throw createHttpError(401, error.message);
   }

@@ -1,4 +1,3 @@
-import { type Request } from "express";
 import createHttpError from "http-errors";
 import bcrypt from "bcrypt";
 
@@ -6,7 +5,10 @@ import prisma from "../../prisma/client.ts";
 import { uploadToCloudinary, deleteFromCloudinary } from "./cloudinary.ts";
 import type { UploadedImage } from "./cloudinary.ts";
 
-import { showRequestWarningLog } from "../utils/loggers.ts";
+import {
+  showRequestWarningLog,
+  type RequestLogContext,
+} from "../utils/loggers.ts";
 import { verifyToken, createTokens } from "../utils/tokens.ts";
 
 interface RegisterUserInput {
@@ -14,11 +16,7 @@ interface RegisterUserInput {
   email: string;
   password: string;
   avatarFilePath?: string;
-  requestMetadata: {
-    requestId: string;
-    method: string;
-    url: string;
-  };
+  requestMetadata: RequestLogContext;
 }
 
 export const registerUser = async ({
@@ -28,13 +26,16 @@ export const registerUser = async ({
   avatarFilePath,
   requestMetadata,
 }: RegisterUserInput) => {
-  const req = requestMetadata as unknown as Request;
-
   const userWithEmail = await prisma.user.findUnique({
     where: { email },
   });
   if (userWithEmail) {
-    showRequestWarningLog("Registration failed: email already taken", req);
+    showRequestWarningLog(
+      "Registration failed: email already taken",
+      undefined,
+      undefined,
+      requestMetadata,
+    );
     throw createHttpError(409, `Email already taken.`);
   }
 
@@ -73,11 +74,7 @@ export const registerUser = async ({
 interface LoginUserInput {
   email: string;
   password: string;
-  requestMetadata: {
-    requestId: string;
-    method: string;
-    url: string;
-  };
+  requestMetadata: RequestLogContext;
 }
 
 export const loginUser = async ({
@@ -85,21 +82,29 @@ export const loginUser = async ({
   password,
   requestMetadata,
 }: LoginUserInput) => {
-  const req = requestMetadata as unknown as Request;
-
   const user = await prisma.user.findUnique({
     where: { email },
   });
 
   if (!user) {
-    showRequestWarningLog("Login failed: invalid credentials", req);
+    showRequestWarningLog(
+      "Login failed: invalid credentials",
+      undefined,
+      undefined,
+      requestMetadata,
+    );
     throw createHttpError(401, `Invalid credentials.`);
   }
 
   const { password: dbUserPassword, avatarPublicId, ...userData } = user;
   const isPasswordValid = await bcrypt.compare(password, dbUserPassword);
   if (!isPasswordValid) {
-    showRequestWarningLog("Login failed: invalid credentials", req);
+    showRequestWarningLog(
+      "Login failed: invalid credentials",
+      undefined,
+      undefined,
+      requestMetadata,
+    );
     throw createHttpError(401, `Invalid credentials.`);
   }
 
@@ -108,19 +113,14 @@ export const loginUser = async ({
 
 interface refreshUserTokensInput {
   refreshToken: string;
-  requestMetadata: {
-    requestId: string;
-    method: string;
-    url: string;
-  };
+  requestMetadata: RequestLogContext;
 }
 
 export const refreshUserTokens = async ({
   refreshToken,
   requestMetadata,
 }: refreshUserTokensInput) => {
-  const req = requestMetadata as unknown as Request;
-  const { data, error } = verifyToken(refreshToken);
+  const { data, error } = verifyToken(refreshToken, "refresh", requestMetadata);
 
   if (error || !data) {
     await prisma.refreshToken.deleteMany({
@@ -145,14 +145,18 @@ export const refreshUserTokens = async ({
   });
 
   if (!user) {
-    showRequestWarningLog("Refresh failed: user not found", req, undefined, {
-      userId: data.sub,
-    });
+    showRequestWarningLog(
+      "Refresh failed: user not found",
+      undefined,
+      undefined,
+      { ...requestMetadata, userId: data.sub },
+    );
     throw createHttpError(401, `User not found.`);
   }
 
   const { accessToken, refreshToken: newRefreshToken } = await createTokens(
     user.id,
+    requestMetadata,
   );
 
   return { accessToken, refreshToken: newRefreshToken };

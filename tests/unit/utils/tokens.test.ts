@@ -58,6 +58,23 @@ describe("Token utilities", () => {
   });
 
   describe("createTokens", () => {
+    it("should include request context in the creation log", async () => {
+      const { createTokens } = await loadTokenUtils();
+      const context = {
+        requestId: "request-123",
+        method: "POST",
+        url: "/auth/register",
+      };
+
+      await createTokens("test-user-id", context);
+
+      expect(infoLogMock).toHaveBeenCalledWith(
+        "AccessToken and refreshToken created successfully.",
+        undefined,
+        context,
+      );
+    });
+
     it("should generate valid access and refresh tokens", async () => {
       const { createTokens } = await loadTokenUtils();
 
@@ -220,12 +237,23 @@ describe("Token utilities", () => {
       const { verifyToken } = await loadTokenUtils();
 
       const token = jwt.sign({ type: "refresh" }, JWT_SECRET);
-      const result = verifyToken(token);
+      const context = {
+        requestId: "request-123",
+        method: "POST",
+        url: "/auth/refresh",
+      };
+      const result = verifyToken(token, "refresh", context);
 
       expect(result.data).toBeNull();
       expect(result.error).toMatchObject({
         message: "Invalid token",
       });
+      expect(warningLogMock).toHaveBeenCalledWith(
+        "Token payload must contain sub",
+        undefined,
+        undefined,
+        context,
+      );
     });
 
     it("should reject a payload without type", async () => {
@@ -282,7 +310,13 @@ describe("Token utilities", () => {
 
       const refreshToken = "test-refresh-token";
 
-      setRefreshTokenCookie(res, refreshToken);
+      const context = {
+        requestId: "request-123",
+        method: "POST",
+        url: "/auth/login",
+      };
+
+      setRefreshTokenCookie(res, refreshToken, context);
 
       expect(cookieMock).toHaveBeenCalledOnce();
       expect(cookieMock).toHaveBeenCalledWith("refreshToken", refreshToken, {
@@ -291,6 +325,11 @@ describe("Token utilities", () => {
         sameSite: "strict",
         maxAge: REFRESH_TOKEN_LIFETIME,
       });
+      expect(infoLogMock).toHaveBeenCalledWith(
+        "Refresh cookie updated.",
+        undefined,
+        context,
+      );
     });
 
     it("should set secure cookie in production", async () => {
@@ -326,7 +365,13 @@ describe("Token utilities", () => {
         clearCookie: clearCookieMock,
       } as unknown as Response;
 
-      clearRefreshTokenCookie(res);
+      const context = {
+        requestId: "request-123",
+        method: "POST",
+        url: "/auth/logout",
+      };
+
+      clearRefreshTokenCookie(res, context);
 
       expect(clearCookieMock).toHaveBeenCalledOnce();
       expect(clearCookieMock).toHaveBeenCalledWith("refreshToken", {
@@ -334,6 +379,11 @@ describe("Token utilities", () => {
         secure: false,
         sameSite: "strict",
       });
+      expect(infoLogMock).toHaveBeenCalledWith(
+        "Refresh cookie removed.",
+        undefined,
+        context,
+      );
     });
 
     it("should use secure cookie options in production", async () => {
