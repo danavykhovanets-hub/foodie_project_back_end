@@ -1,59 +1,59 @@
 # Foodies — Back End
 
-REST API для застосунку рецептів Foodies (фінальний командний проєкт).
+REST API for the Foodies recipe app (final team project).
 
-**Стек:** Node.js, Express 5, TypeScript, PostgreSQL, Prisma 7, Zod, JWT, Cloudinary, Swagger.
+**Stack:** Node.js, Express 5, TypeScript, PostgreSQL, Prisma 7, Zod, JWT, Cloudinary, Swagger.
 
-## Деплой
+## Deployment
 
 - Swagger: [foodie-project-back-ends.onrender.com/api-docs](https://foodie-project-back-ends.onrender.com/api-docs/)
 - Deploy main: [foodie-project-back-ends.onrender.com](http://foodie-project-back-ends.onrender.com)
 - Deploy test request: [foodie-project-back-ends.onrender.com/categories](https://foodie-project-back-ends.onrender.com/categories)
 
-## Швидкий старт
+## Quick start
 
-1. Встановіть залежності:
+1. Install dependencies:
 
    ```bash
    npm install
    ```
 
-2. Запустіть локальні бази (потрібен Docker Desktop):
+2. Start the local databases (requires Docker Desktop):
 
    ```bash
    docker compose up -d
    ```
 
-   Піднімаються дві бази: `foodies` на порту 5432 (розробка) і `foodies_test` на порту 5433 (тести).
+   This starts two databases: `foodies` on port 5432 (development) and `foodies_test` on port 5433 (tests).
 
-3. Створіть `.env` за зразком `.env.example`. Для локальних баз з `docker-compose.yml`:
+3. Create `.env` based on `.env.example`. For the local databases from `docker-compose.yml`:
 
    ```env
    DATABASE_URL=postgresql://postgres:password@localhost:5432/foodies?schema=public
    TEST_DATABASE_URL=postgresql://postgres:password@localhost:5433/foodies_test?schema=public
    ```
 
-   `JWT_SECRET` і `TEST_JWT_SECRET` — будь-які довгі випадкові рядки, наприклад з `openssl rand -hex 32`.
+   `JWT_SECRET` and `TEST_JWT_SECRET` can be any long random strings, for example from `openssl rand -hex 32`.
 
-4. Застосуйте міграції:
+4. Apply the migrations:
 
    ```bash
    npx prisma migrate dev
    ```
 
-5. Згенеруйте Prisma Client:
+5. Generate Prisma Client:
 
    ```bash
    npm run prisma:generate
    ```
 
-6. Заповніть базу стартовими даними:
+6. Fill the database with seed data:
 
    ```bash
    npx prisma db seed
    ```
 
-7. Запустіть сервер:
+7. Start the server:
 
    ```bash
    npm run dev
@@ -61,45 +61,45 @@ REST API для застосунку рецептів Foodies (фінальни�
 
    Swagger: http://localhost:3000/api-docs
 
-## Стартові дані (seed)
+## Seed data
 
-`prisma/seed.ts` завантажує CSV з `prisma/seed-data/`: 27 регіонів, 15 категорій, 574 інгредієнти, 3 користувачі, 3 відгуки, 285 рецептів і 2990 зв'язків «рецепт–інгредієнт».
+`prisma/seed.ts` loads the CSV files from `prisma/seed-data/`: 27 areas, 15 categories, 574 ingredients, 3 users, 3 testimonials, 285 recipes, and 2,990 recipe–ingredient links.
 
-Seed спершу очищає всі таблиці, тож його можна запускати повторно, щоб повернути базу в початковий стан (обране, підписки й нові рецепти при цьому зникнуть).
+The seed clears all tables first, so you can run it again to reset the database to its initial state (favorites, follows and new recipes will be lost).
 
-### Картинки категорій у власному Cloudinary
+### Category images in your own Cloudinary
 
-За замовчуванням картинки категорій з `2_categories.csv` лежать у спільному Cloudinary-акаунті, і нічого робити не потрібно. Оригінали збережено в `prisma/seed-data/categories/`. Якщо хочете не залежати від спільного акаунта:
+By default, the category images from `2_categories.csv` are stored in a shared Cloudinary account, and you don't need to do anything. The originals are kept in `prisma/seed-data/categories/`. If you don't want to depend on the shared account:
 
 ```bash
-npm run seed:category-images           # завантажити в свій Cloudinary (CLOUDINARY_* з .env)
-npm run prisma:seed                    # перезаповнити базу
-# або без перезаповнення — оновити лише картинки категорій у наявній базі:
+npm run seed:category-images           # upload to your Cloudinary (CLOUDINARY_* from .env)
+npm run prisma:seed                    # re-seed the database
+# or, without re-seeding, update only the category images in the existing database:
 npm run seed:category-images -- --db
 ```
 
-Скрипт створює `prisma/seed-data/2_categories.local.csv` (він у `.gitignore`), і seed бере категорії з нього замість `2_categories.csv`. Спільний CSV не змінюється. Щоб повернутися до спільних картинок, видаліть local-файл і запустіть seed.
+The script creates `prisma/seed-data/2_categories.local.csv` (it is in `.gitignore`), and the seed takes the categories from it instead of `2_categories.csv`. The shared CSV stays unchanged. To go back to the shared images, delete the local file and run the seed.
 
-Тестові користувачі (пароль для всіх — `Foodies123!`, змінюється змінною `SEED_USER_PASSWORD`):
+Test users (the password for all of them is `Foodies123!`, which can be changed with the `SEED_USER_PASSWORD` variable):
 
-| Ім'я         | Email           |
+| Name         | Email           |
 | ------------ | --------------- |
 | GoIT         | goit@gmail.com  |
 | Foodies user | user@gmail.com  |
 | Larry Pageim | larry@gmail.com |
 
-Усі 285 рецептів належать користувачу GoIT.
+All 285 recipes belong to the GoIT user.
 
-## Схема бази даних
+## Database schema
 
 ```mermaid
 erDiagram
-  User ||--o{ Recipe : "створює"
-  User ||--o{ Favorite : "додає в обране"
-  User ||--o{ Testimonial : "пише"
-  User ||--o{ RefreshToken : "сесії"
-  User ||--o{ Follow : "підписується (follower)"
-  User ||--o{ Follow : "має підписників (following)"
+  User ||--o{ Recipe : "creates"
+  User ||--o{ Favorite : "adds to favorites"
+  User ||--o{ Testimonial : "writes"
+  User ||--o{ RefreshToken : "sessions"
+  User ||--o{ Follow : "follows (follower)"
+  User ||--o{ Follow : "has followers (following)"
   Category ||--o{ Recipe : ""
   Area ||--o{ Recipe : ""
   Recipe ||--o{ RecipeIngredient : ""
@@ -107,27 +107,27 @@ erDiagram
   Recipe ||--o{ Favorite : ""
 ```
 
-| Модель             | Для чого                                                              |
-| ------------------ | --------------------------------------------------------------------- |
-| `User`             | Користувач: ім'я, email, хешований пароль, аватар (+ `avatarPublicId`) |
-| `RefreshToken`     | Активні сесії; логаут видаляє токен користувача                       |
-| `Category`, `Area` | Довідники категорій і регіонів (для фільтрів і форми рецепта)        |
-| `Ingredient`       | Довідник інгредієнтів                                                 |
-| `Recipe`           | Рецепт; посилається на категорію, регіон і автора (+ `thumbPublicId`) |
-| `RecipeIngredient` | Інгредієнти рецепта з кількістю (`measure`)                           |
-| `Favorite`         | Обране; популярність рецепта = кількість записів у `Favorite`         |
-| `Follow`           | Підписки: `followerId` підписаний на `followingId`                   |
-| `Testimonial`      | Відгуки для головної сторінки                                         |
+| Model              | Purpose                                                                  |
+| ------------------ | ------------------------------------------------------------------------ |
+| `User`             | User: name, email, hashed password, avatar (+ `avatarPublicId`)          |
+| `RefreshToken`     | Active sessions; logout deletes the user's token                         |
+| `Category`, `Area` | Category and area lists (for filters and the recipe form)                |
+| `Ingredient`       | Ingredient list                                                          |
+| `Recipe`           | Recipe; references a category, an area and an author (+ `thumbPublicId`) |
+| `RecipeIngredient` | Recipe ingredients with their quantity (`measure`)                       |
+| `Favorite`         | Favorites; a recipe's popularity = the number of its `Favorite` records  |
+| `Follow`           | Follows: `followerId` follows `followingId`                              |
+| `Testimonial`      | Testimonials for the home page                                           |
 
-Корисні запити Prisma для ендпоінтів з ТЗ:
+Useful Prisma queries for the endpoints from the requirements:
 
-- **Лічильники профілю:** `_count: { select: { recipes: true, favorites: true, followers: true, following: true } }`
-- **Популярні рецепти:** `orderBy: { favoritedBy: { _count: "desc" } }`
-- **Пошук за інгредієнтом:** `where: { ingredients: { some: { ingredientId } } }`
+- **Profile counters:** `_count: { select: { recipes: true, favorites: true, followers: true, following: true } }`
+- **Popular recipes:** `orderBy: { favoritedBy: { _count: "desc" } }`
+- **Search by ingredient:** `where: { ingredients: { some: { ingredientId } } }`
 
-## Логування
+## Logging
 
-Логер один на весь застосунок: `src/logger.ts` (pino). Кожен HTTP-запит логується автоматично через pino-http. Для прикладних повідомлень використовуйте функції з `src/utils/loggers.ts`:
+There is one logger for the whole app: `src/logger.ts` (pino). Every HTTP request is logged automatically through pino-http. For application messages, use the functions from `src/utils/loggers.ts`:
 
 ```ts
 import {
@@ -141,79 +141,79 @@ showRequestWarningLog("Failed login attempt", req);
 showRequestErrorLog("Request failed", req, error);
 ```
 
-Перший аргумент — повідомлення, далі можна передати Express `req` (щоб додати `requestId`, HTTP-метод і URL), об'єкт помилки для `showRequestErrorLog` / `showRequestWarningLog` та контекстні поля для структурованого логу. Для логів поза HTTP-запитами `req` можна не передавати. У розробці логи кольорові й читабельні, на продакшні (`NODE_ENV=production`) — JSON-рядки, під час тестів логер мовчить. Рівень можна змінити змінною `LOG_LEVEL` (наприклад, `debug`).
+The first argument is the message. After it, you can pass the Express `req` (to add the `requestId`, HTTP method and URL), an error object for `showRequestErrorLog` / `showRequestWarningLog`, and context fields for the structured log. For logs outside HTTP requests, `req` can be omitted. In development, logs are colored and readable; in production (`NODE_ENV=production`), they are JSON lines; during tests, the logger is silent. You can change the level with the `LOG_LEVEL` variable (for example, `debug`).
 
-## Завантаження зображень
+## Image uploads
 
-Під час реєстрації `uploadImage("avatar")` з `src/middleware/upload.ts` приймає один необов'язковий аватар у форматі JPEG, PNG або WebP розміром до 5 МіБ і до 16 мегапікселів. Пошкоджені файли повертають помилку 400.
+During registration, `uploadImage("avatar")` from `src/middleware/upload.ts` accepts one optional avatar in JPEG, PNG or WebP format, up to 5 MiB and up to 16 megapixels. Corrupted files return a 400 error.
 
-`uploadToCloudinary` повертає `url` (показувати картинку) і `publicId` (зберігаємо в `avatarPublicId` / `thumbPublicId`, щоб потім видалити файл з Cloudinary). Друге значення — папка в Cloudinary (`avatars`, `recipes`). Якщо Cloudinary недоступний або ключі в `.env` неправильні, повертається `502 Image upload to Cloudinary failed`, а тимчасовий файл однаково видаляється.
+`uploadToCloudinary` returns `url` (to display the image) and `publicId` (stored in `avatarPublicId` / `thumbPublicId` so the file can later be deleted from Cloudinary). The second argument is the Cloudinary folder (`avatars`, `recipes`). If Cloudinary is unavailable or the keys in `.env` are wrong, it returns `502 Image upload to Cloudinary failed`, and the temporary file is deleted anyway.
 
-`deleteFromCloudinary` нічого не робить, якщо `publicId` порожній (у рецептів із seed його немає: їхні фото лежать не в нашому Cloudinary), і ніколи не кидає помилку: якщо видалити не вдалося, це лише запишеться в лог.
+`deleteFromCloudinary` does nothing if `publicId` is empty (seed recipes don't have one: their photos are not stored in our Cloudinary), and it never throws: if deletion fails, it is only written to the log.
 
-Помилки в контролерах просто кидайте — їх перетворить на JSON `src/middleware/errorHandler.ts`:
+In controllers, just throw errors — `src/middleware/errorHandler.ts` turns them into JSON:
 
 ```ts
 import createHttpError from "http-errors";
 throw createHttpError(404, "Recipe not found");
 ```
 
-## Тести
+## Tests
 
-Інтеграційні тести працюють з **окремою** тестовою базою (`TEST_DATABASE_URL`). Вони вимагають, щоб її URL відрізнявся від `DATABASE_URL`. Модульні тести можна запустити без бази командою `npm test -- --run --project unit`.
+Integration tests use a **separate** test database (`TEST_DATABASE_URL`). They require its URL to be different from `DATABASE_URL`. Unit tests can be run without a database with `npm test -- --run --project unit`.
 
-1. Підготуйте тестову базу (один раз після клонування і щоразу, коли хтось додав нову міграцію):
+1. Prepare the test database (once after cloning, and every time someone adds a new migration):
 
    ```bash
    npm run test:db
    ```
 
-2. Запустіть тести:
+2. Run the tests:
 
    ```bash
    npm test
    ```
 
-Приклади в `tests/`, за зразком яких пишемо свої:
+Examples in `tests/` to use as templates for your own tests:
 
-- `app.test.ts` — запити через Supertest: helmet, CORS, 404, зламаний JSON
-- `database.test.ts` — запити до тестової бази через Prisma
-- `upload.test.ts` — завантаження й видалення фото з моком Cloudinary (без реальних запитів)
+- `app.test.ts` — requests through Supertest: helmet, CORS, 404, broken JSON
+- `database.test.ts` — queries to the test database through Prisma
+- `upload.test.ts` — photo upload and deletion with a Cloudinary mock (no real requests)
 
-## Робота зі схемою в команді
+## Working with the schema as a team
 
-Змінювати `prisma/schema.prisma` має одна людина за раз. Після зміни:
+Only one person at a time should change `prisma/schema.prisma`. After a change:
 
 ```bash
-npm run prisma:migrate -- --name коротка-назва-зміни
+npm run prisma:migrate -- --name short-change-name
 ```
 
-Папку `prisma/migrations` обов'язково комітимо. Решта команди після `git pull` запускає `npx prisma migrate dev`, щоб застосувати нові міграції у своїй локальній базі.
+The `prisma/migrations` folder must be committed. After `git pull`, the rest of the team runs `npx prisma migrate dev` to apply the new migrations to their local database.
 
-## Скрипти
+## Scripts
 
-| Команда                   | Опис                                  |
-| ------------------------- | ------------------------------------- |
-| `npm run dev`             | Запуск з автоперезапуском             |
-| `npm start`               | Запуск без автоперезапуску            |
-| `npm test`                | Тести (Vitest)                        |
-| `npm run test:db`         | Підготувати тестову базу              |
-| `npm run prisma:migrate`  | Створити й застосувати міграцію       |
-| `npm run prisma:generate` | Згенерувати Prisma Client             |
-| `npm run prisma:seed`     | Заповнити базу стартовими даними      |
-| `npm run seed:category-images` | Картинки категорій у свій Cloudinary |
+| Command                        | Description                              |
+| ------------------------------ | ---------------------------------------- |
+| `npm run dev`                  | Start with auto-restart                  |
+| `npm start`                    | Start without auto-restart               |
+| `npm test`                     | Tests (Vitest)                           |
+| `npm run test:db`              | Prepare the test database                |
+| `npm run prisma:migrate`       | Create and apply a migration             |
+| `npm run prisma:generate`      | Generate Prisma Client                   |
+| `npm run prisma:seed`          | Fill the database with seed data         |
+| `npm run seed:category-images` | Category images in your own Cloudinary   |
 
-### Оновлення бази після старої міграції завантаження
+### Updating a database after the old upload migration
 
-Для нової бази та бази з міграціями `main` достатньо `npx prisma migrate deploy`.
+For a new database, or a database with the migrations from `main`, `npx prisma migrate deploy` is enough.
 
-Дії нижче потрібні лише для бази, де успішно виконано стару міграцію
-`20261208190000_add_image_public_ids`. Спочатку перевірте її запис у
-`_prisma_migrations` (`finished_at` заповнено, `rolled_back_at` порожнє) та
-переконайтеся, що в базі вже є три nullable-стовпці типу `TEXT` без
-значення за замовчуванням: `User.avatarPublicId`, `Recipe.thumbPublicId` і
-`Recipe.previewPublicId`. Позначте як виконані лише ті з наведених міграцій,
-які ще не мають успішного запису для цієї бази.
+The steps below are needed only for a database where the old migration
+`20261208190000_add_image_public_ids` was applied successfully. First, check its record in
+`_prisma_migrations` (`finished_at` is filled in, `rolled_back_at` is empty) and
+make sure the database already has three nullable `TEXT` columns with no
+default value: `User.avatarPublicId`, `Recipe.thumbPublicId` and
+`Recipe.previewPublicId`. Mark as applied only those of the migrations below
+that don't yet have a successful record for this database.
 
 ```bash
 npx prisma migrate resolve --applied 20261208192741_add_cloudinary_public_ids
@@ -221,85 +221,85 @@ npx prisma migrate resolve --applied 20261209091000_add_preview_public_id
 npx prisma migrate deploy
 ```
 
-Виконуйте всі команди з одним `DATABASE_URL`. Prisma пропустить повторне
-створення стовпців, тому наявні URL і Cloudinary ID збережуться. Якщо
-`migrate dev` на цій базі запропонує скидання через запис про стару міграцію,
-скасуйте його та створюйте нові міграції в окремій базі з історією `main`.
+Run all the commands with the same `DATABASE_URL`. Prisma will skip creating the
+columns again, so the existing URLs and Cloudinary IDs are kept. If
+`migrate dev` on this database offers a reset because of the old migration record,
+cancel it and create new migrations in a separate database with the `main` history.
 
-## Структура
+## Structure
 
 ```
-├── index.ts               # запуск сервера
+├── index.ts               # server start
 ├── src/
-│   ├── app.ts             # Express: helmet, CORS, rate limit, логування, роутери
-│   ├── logger.ts          # pino-логер
+│   ├── app.ts             # Express: helmet, CORS, rate limit, logging, routers
+│   ├── logger.ts          # pino logger
 │   ├── utils/
-│   │   └── loggers.ts     # прикладні функції логування
+│   │   └── loggers.ts     # application logging functions
 │   ├── openapi.ts         # Swagger
 │   ├── middleware/
-│   │   ├── errorHandler.ts  # 404 і перетворення помилок на JSON
-│   │   └── upload.ts        # multer: тимчасове збереження фото
+│   │   ├── errorHandler.ts  # 404 and converting errors to JSON
+│   │   └── upload.ts        # multer: temporary photo storage
 │   ├── services/
-│   │   └── cloudinary.ts    # завантаження в Cloudinary
+│   │   └── cloudinary.ts    # upload to Cloudinary
 │   ├── controllers/
 │   ├── routes/
 │   └── validators/
 ├── tests/                 # Vitest + Supertest
 ├── scripts/
-│   ├── prepare-test-db.ts # міграції й seed для тестової бази
-│   └── upload-category-images.ts # картинки категорій у свій Cloudinary
+│   ├── prepare-test-db.ts # migrations and seed for the test database
+│   └── upload-category-images.ts # category images in your own Cloudinary
 ├── prisma/
 │   ├── schema.prisma
 │   ├── migrations/
 │   ├── seed.ts
-│   ├── seed-data/         # CSV зі стартовими даними, categories/ — картинки категорій
+│   ├── seed-data/         # CSV seed data; categories/ holds the category images
 │   └── client.ts
-├── uploads/               # тимчасові файли перед завантаженням у Cloudinary
-└── docker-compose.yml     # локальні бази для розробки й тестів
+├── uploads/               # temporary files before uploading to Cloudinary
+└── docker-compose.yml     # local databases for development and tests
 ```
 
-## API-маршрути
+## API routes
 
-`Авторизований` означає, що потрібен access token. Для `refresh` потрібен refresh token у cookie.
+`Authenticated` means an access token is required. `refresh` requires a refresh token in a cookie.
 
-| Метод | Маршрут | Доступ | Опис |
-| ----- | ------- | ------ | ---- |
-| POST | `/auth/register` | Публічний | Реєструє користувача |
-| POST | `/auth/login` | Публічний | Авторизує користувача |
-| POST | `/auth/refresh` | Публічний* | Оновлює access token |
-| POST | `/auth/logout` | Авторизований | Завершує сесію |
-| GET | `/users/me` | Авторизований | Повертає профіль поточного користувача |
-| PATCH | `/users/me/avatar` | Авторизований | Оновлює аватар |
-| GET | `/users/me/followers` | Авторизований | Повертає підписників поточного користувача |
-| GET | `/users/me/following` | Авторизований | Повертає список підписок поточного користувача |
-| GET | `/users/:id` | Авторизований | Повертає профіль користувача |
-| POST | `/users/:id/follow` | Авторизований | Підписується на користувача |
-| DELETE | `/users/:id/follow` | Авторизований | Відписується від користувача |
-| GET | `/recipes` | Публічний | Повертає рецепти з фільтрами та пагінацією |
-| POST | `/recipes` | Авторизований | Створює рецепт |
-| GET | `/recipes/popular` | Публічний | Повертає популярні рецепти |
-| GET | `/recipes/my` | Авторизований | Повертає рецепти поточного користувача |
-| GET | `/recipes/favorites` | Авторизований | Повертає обрані рецепти |
-| GET | `/recipes/:id` | Публічний | Повертає рецепт за ID |
-| POST | `/recipes/:id/favorite` | Авторизований | Додає рецепт в обране |
-| DELETE | `/recipes/:id/favorite` | Авторизований | Видаляє рецепт з обраного |
-| PATCH | `/recipes/:id` | Авторизований | Оновлює рецепт |
-| DELETE | `/recipes/:id` | Авторизований | Видаляє рецепт |
-| GET | `/areas` | Публічний | Повертає список регіонів |
-| GET | `/categories` | Публічний | Повертає список категорій |
-| GET | `/ingredients` | Публічний | Повертає список інгредієнтів |
-| GET | `/testimonials` | Публічний | Повертає відгуки |
+| Method | Route | Access | Description |
+| ------ | ----- | ------ | ----------- |
+| POST | `/auth/register` | Public | Registers a user |
+| POST | `/auth/login` | Public | Logs a user in |
+| POST | `/auth/refresh` | Public* | Refreshes the access token |
+| POST | `/auth/logout` | Authenticated | Ends the session |
+| GET | `/users/me` | Authenticated | Returns the current user's profile |
+| PATCH | `/users/me/avatar` | Authenticated | Updates the avatar |
+| GET | `/users/me/followers` | Authenticated | Returns the current user's followers |
+| GET | `/users/me/following` | Authenticated | Returns the users the current user follows |
+| GET | `/users/:id` | Authenticated | Returns a user's profile |
+| POST | `/users/:id/follow` | Authenticated | Follows a user |
+| DELETE | `/users/:id/follow` | Authenticated | Unfollows a user |
+| GET | `/recipes` | Public | Returns recipes with filters and pagination |
+| POST | `/recipes` | Authenticated | Creates a recipe |
+| GET | `/recipes/popular` | Public | Returns popular recipes |
+| GET | `/recipes/my` | Authenticated | Returns the current user's recipes |
+| GET | `/recipes/favorites` | Authenticated | Returns favorite recipes |
+| GET | `/recipes/:id` | Public | Returns a recipe by ID |
+| POST | `/recipes/:id/favorite` | Authenticated | Adds a recipe to favorites |
+| DELETE | `/recipes/:id/favorite` | Authenticated | Removes a recipe from favorites |
+| PATCH | `/recipes/:id` | Authenticated | Updates a recipe |
+| DELETE | `/recipes/:id` | Authenticated | Deletes a recipe |
+| GET | `/areas` | Public | Returns the list of areas |
+| GET | `/categories` | Public | Returns the list of categories |
+| GET | `/ingredients` | Public | Returns the list of ingredients |
+| GET | `/testimonials` | Public | Returns testimonials |
 
-## Фото рецептів і аватарки
+## Recipe photos and avatars
 
-`POST /recipes` та `PATCH /recipes/:id` приймають одне фото у полі `thumb`.
-`PATCH /users/me/avatar` приймає файл у полі `avatar`. Для фото підтримуються
-JPEG, PNG і WebP до 5 МіБ. API рецептів повертає оригінальний URL `thumb`
-і `thumbPublicId`. Фронтенд використовує цей ID для трансформації Cloudinary.
+`POST /recipes` and `PATCH /recipes/:id` accept one photo in the `thumb` field.
+`PATCH /users/me/avatar` accepts a file in the `avatar` field. Supported photo formats are
+JPEG, PNG and WebP up to 5 MiB. The recipes API returns the original `thumb` URL
+and `thumbPublicId`. The frontend uses this ID for Cloudinary transformations.
 
-`createImageUploadMiddleware()` містить окремі обробники для маршрутів,
-де фото обов’язкове. `saveRecipeImage` з `createCloudinaryImageService`
-завантажує один оригінал і може сформувати URL прев’ю 686 × 550 для нього.
+`createImageUploadMiddleware()` contains separate handlers for routes
+where a photo is required. `saveRecipeImage` from `createCloudinaryImageService`
+uploads one original and can build a 686 × 550 preview URL for it.
 
-При видаленні рецепта сервіс прибирає фото за `thumbPublicId` і старе
-окремо завантажене прев’ю за `previewPublicId`, якщо воно є.
+When a recipe is deleted, the service removes the photo by `thumbPublicId` and the old
+separately uploaded preview by `previewPublicId`, if there is one.
