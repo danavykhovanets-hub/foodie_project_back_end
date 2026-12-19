@@ -4,7 +4,12 @@ import type {
   CurrentUser,
   UserDetails,
   UserPublicProfile,
+  UserConnection,
+  UserConnectionsPage,
+  UserConnectionsQuery,
 } from "../validators/usersValidator.ts";
+
+import { buildPaginationMeta, getSkip } from "../utils/pagination.ts";
 
 import createHttpError from "http-errors";
 
@@ -142,6 +147,101 @@ export const getFollowing = async (
   });
 
   return follows.map(({ following }) => toUserPublicProfile(following));
+};
+
+const userConnectionSelect = {
+  ...userPublicProfileSelect,
+  recipes: {
+    select: {
+      id: true,
+      title: true,
+      thumb: true,
+      thumbPublicId: true,
+    },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    take: 4,
+  },
+} satisfies Prisma.UserSelect;
+
+type UserConnectionRow = Prisma.UserGetPayload<{
+  select: typeof userConnectionSelect;
+}>;
+
+const toUserConnection = ({
+  recipes,
+  ...profile
+}: UserConnectionRow): UserConnection => ({
+  ...toUserPublicProfile(profile),
+  recentRecipes: recipes,
+});
+
+const assertProfileExists = async (userId: string) => {
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { id: true },
+  });
+
+  if (!user) {
+    throw createHttpError(404, USER_NOT_FOUND_MESSAGE);
+  }
+};
+
+export const getProfileFollowers = async (
+  userId: string,
+  { page, limit }: UserConnectionsQuery,
+): Promise<UserConnectionsPage> => {
+  await assertProfileExists(userId);
+
+  const where: Prisma.FollowWhereInput = {
+    followingId: userId,
+  };
+
+  const [total, follows] = await Promise.all([
+    prisma.follow.count({ where }),
+    prisma.follow.findMany({
+      where,
+      select: {
+        follower: { select: userConnectionSelect },
+      },
+      orderBy: [{ createdAt: "desc" }, { followerId: "desc" }],
+      skip: getSkip(page, limit),
+      take: limit,
+    }),
+  ]);
+
+  return {
+    data: follows.map(({ follower }) => toUserConnection(follower)),
+    pagination: buildPaginationMeta(total, page, limit),
+  };
+};
+
+export const getProfileFollowing = async (
+  userId: string,
+  { page, limit }: UserConnectionsQuery,
+): Promise<UserConnectionsPage> => {
+  await assertProfileExists(userId);
+
+  const where: Prisma.FollowWhereInput = {
+    followerId: userId,
+  };
+
+  const [total, follows] = await Promise.all([
+    prisma.follow.count({ where }),
+    prisma.follow.findMany({
+      where,
+      select: {
+        following: { select: userConnectionSelect },
+      },
+      orderBy: [{ createdAt: "desc" }, { followingId: "desc" }],
+      skip: getSkip(page, limit),
+      take: limit,
+    }),
+  ]);
+
+  return {
+    data: follows.map(({ following }) => toUserConnection(following)),
+    pagination: buildPaginationMeta(total, page, limit),
+  };
 };
 
 export const followUser = async (followerId: string, followingId: string) => {

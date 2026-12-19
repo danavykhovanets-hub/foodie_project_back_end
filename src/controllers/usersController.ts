@@ -5,10 +5,14 @@ import { UNAUTHORIZED_MESSAGE } from "../constants/auth.ts";
 import {
   USER_NOT_FOUND_MESSAGE,
   AVATAR_REQUIRED_MESSAGE,
+  FOLLOWING_PRIVATE_MESSAGE,
 } from "../constants/users.ts";
 import * as usersService from "../services/usersService.ts";
 import { showRequestInfoLog, showRequestWarningLog } from "../utils/loggers.ts";
-import type { UserIdParams } from "../validators/usersValidator.ts";
+import type {
+  UserIdParams,
+  UserConnectionsQuery,
+} from "../validators/usersValidator.ts";
 
 const sendNotImplemented = (res: Response) => {
   res.status(501).json({ error: "Not implemented" });
@@ -149,4 +153,44 @@ export const unfollowUser = async (req: Request, res: Response) => {
   });
 
   res.status(204).send();
+};
+
+export const getProfileFollowers = async (req: Request, res: Response) => {
+  if (!req.user) {
+    throw createHttpError(401, UNAUTHORIZED_MESSAGE);
+  }
+
+  const { id: userId } = req.params as UserIdParams;
+  const query = req.query as unknown as UserConnectionsQuery;
+
+  const page = await usersService.getProfileFollowers(userId, query);
+
+  showRequestInfoLog("Profile followers fetched", req, {
+    userId,
+    total: page.pagination.total,
+  });
+
+  res.json(page);
+};
+
+export const getProfileFollowing = async (req: Request, res: Response) => {
+  if (!req.user) {
+    throw createHttpError(401, UNAUTHORIZED_MESSAGE);
+  }
+
+  const { id: userId } = req.params as UserIdParams;
+  const query = req.query as unknown as UserConnectionsQuery;
+
+  if (req.user.id !== userId) {
+    throw createHttpError(403, FOLLOWING_PRIVATE_MESSAGE);
+  }
+
+  const page = await usersService.getProfileFollowing(userId, query);
+
+  showRequestInfoLog("Profile following fetched", req, {
+    userId,
+    total: page.pagination.total,
+  });
+
+  res.json(page);
 };

@@ -4,6 +4,7 @@ import { INVALID_USER_ID_MESSAGE } from "../../../src/constants/users.ts";
 import {
   userIdParamsSchema,
   userPublicProfileSchema,
+  userConnectionsQuerySchema,
 } from "../../../src/validators/usersValidator.ts";
 
 describe("userPublicProfileSchema", () => {
@@ -49,5 +50,53 @@ describe("userIdParamsSchema", () => {
 
     expect(result.success).toBe(false);
     expect(result.error?.issues[0].message).toBe(INVALID_USER_ID_MESSAGE);
+  });
+});
+
+describe("userConnectionsQuerySchema", () => {
+  it("uses default pagination", () => {
+    expect(userConnectionsQuerySchema.parse({})).toEqual({
+      page: 1,
+      limit: 5,
+    });
+  });
+
+  it("accepts pagination parameters", () => {
+    expect(
+      userConnectionsQuerySchema.parse({
+        page: "2",
+        limit: "10",
+      }),
+    ).toEqual({
+      page: 2,
+      limit: 10,
+    });
+  });
+
+  it("treats empty parameters as absent", () => {
+    expect(
+      userConnectionsQuerySchema.parse({
+        page: "",
+        limit: "",
+      }),
+    ).toEqual({
+      page: 1,
+      limit: 5,
+    });
+  });
+
+  it.each([
+    ["page", "0"],
+    ["page", "abc"],
+    ["page", "1.5"],
+    ["page", "10001"],
+    ["limit", "0"],
+    ["limit", "13"],
+  ])("rejects %s=%s", (field, value) => {
+    const result = userConnectionsQuerySchema.safeParse({
+      [field]: value,
+    });
+
+    expect(result.success).toBe(false);
   });
 });
