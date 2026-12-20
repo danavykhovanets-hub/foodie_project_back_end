@@ -1,5 +1,6 @@
 import "dotenv/config";
 import express from "express";
+import type { Request, Response, NextFunction } from "express";
 import swaggerUi from "swagger-ui-express";
 import cookieParser from "cookie-parser";
 import helmet from "helmet";
@@ -32,14 +33,14 @@ app.set("trust proxy", 1);
 
 // --- Logging: one log line for every HTTP request (including blocked ones) ---
 app.use(
-    pinoHttp({
-        logger,
-        redact: [
-            "req.headers.authorization",
-            "req.headers.cookie",
-            "res.headers['set-cookie']",
-        ],
-    }),
+  pinoHttp({
+    logger,
+    redact: [
+      "req.headers.authorization",
+      "req.headers.cookie",
+      "res.headers['set-cookie']",
+    ],
+  }),
 );
 
 // --- Security ---
@@ -49,21 +50,21 @@ app.use(helmet());
 
 // Only origins listed in ALLOWED_ORIGINS (comma-separated) may call the API from a browser.
 const allowedOrigins = (process.env.ALLOWED_ORIGINS ?? "")
-    .split(",")
-    .map((origin) => origin.trim())
-    .filter(Boolean);
+  .split(",")
+  .map((origin) => origin.trim())
+  .filter(Boolean);
 
 app.use(
-    cors({
-        origin: (origin, callback) => {
-            // Requests without an Origin header (Postman, curl, server-to-server) are allowed.
-            if (!origin || allowedOrigins.includes(origin)) {
-                return callback(null, true);
-            }
-            callback(createHttpError(403, "Not allowed by CORS"));
-        },
-        credentials: true,
-    }),
+  cors({
+    origin: (origin, callback) => {
+      // Requests without an Origin header (Postman, curl, server-to-server) are allowed.
+      if (!origin || allowedOrigins.includes(origin)) {
+        return callback(null, true);
+      }
+      callback(createHttpError(403, "Not allowed by CORS"));
+    },
+    credentials: true,
+  }),
 );
 
 // Global rate limit: max 100 requests per IP per 15 minutes on all routes.
@@ -73,11 +74,16 @@ app.use(limiter(100));
 
 app.use(express.json());
 app.use(cookieParser());
-const openApiDocument = generateOpenApiDocument();
+
 app.use(
-    "/api-docs",
-    swaggerUi.serve,
-    swaggerUi.setup(openApiDocument, swaggerOptions),
+  "/api-docs",
+  swaggerUi.serve,
+  (req: Request, res: Response, next: NextFunction) => {
+    const baseUrl = `${req.protocol}://${req.get("host")}`;
+    const openApiDocument = generateOpenApiDocument(baseUrl);
+
+    return swaggerUi.setup(openApiDocument, swaggerOptions)(req, res, next);
+  },
 );
 
 // --- Routes go here ---
