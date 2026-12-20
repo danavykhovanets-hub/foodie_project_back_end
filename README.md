@@ -7,7 +7,7 @@ REST API for the Foodies recipe app (final team project).
 ## Deployment
 
 - Swagger: [foodie-project-back-ends.onrender.com/api-docs](https://foodie-project-back-ends.onrender.com/api-docs/)
-- Deploy main: [foodie-project-back-ends.onrender.com](http://foodie-project-back-ends.onrender.com)
+- Deploy main: [foodie-project-back-ends.onrender.com](https://foodie-project-back-ends.onrender.com)
 - Deploy test request: [foodie-project-back-ends.onrender.com/categories](https://foodie-project-back-ends.onrender.com/categories)
 
 ## Quick start
@@ -31,9 +31,15 @@ REST API for the Foodies recipe app (final team project).
    ```env
    DATABASE_URL=postgresql://postgres:password@localhost:5432/foodies?schema=public
    TEST_DATABASE_URL=postgresql://postgres:password@localhost:5433/foodies_test?schema=public
+   ALLOWED_ORIGINS=http://localhost:3001
+   CLOUDINARY_CLOUD_NAME=your_cloud_name
+   CLOUDINARY_API_KEY=your_api_key
+   CLOUDINARY_API_SECRET=your_api_secret
    ```
 
-   `JWT_SECRET` and `TEST_JWT_SECRET` can be any long random strings, for example from `openssl rand -hex 32`.
+   - `JWT_SECRET` and `TEST_JWT_SECRET` can be any long random strings, for example from `openssl rand -hex 32`.
+   - `ALLOWED_ORIGINS` is a comma-separated list of frontend origins allowed by CORS. Without it, the browser blocks requests from the frontend. The local frontend runs on `http://localhost:3001`.
+   - `CLOUDINARY_*` are the keys of your Cloudinary account (**Settings → API Keys**). They are needed only to upload and delete photos (avatars, recipe photos); everything else works without them.
 
 4. Apply the migrations:
 
@@ -229,33 +235,42 @@ cancel it and create new migrations in a separate database with the `main` histo
 ## Structure
 
 ```
-├── index.ts               # server start
+├── index.ts                 # server start
 ├── src/
-│   ├── app.ts             # Express: helmet, CORS, rate limit, logging, routers
-│   ├── logger.ts          # pino logger
-│   ├── utils/
-│   │   └── loggers.ts     # application logging functions
-│   ├── openapi.ts         # Swagger
+│   ├── app.ts               # Express: helmet, CORS, rate limit, logging, routers
+│   ├── logger.ts            # pino logger
+│   ├── openapi.ts           # Swagger UI setup
+│   ├── openapiRegistry.ts   # OpenAPI registry shared by the docs
+│   ├── constants/           # error messages and field limits
+│   ├── controllers/         # request handlers, one file per resource
+│   ├── docs/                # OpenAPI descriptions of the endpoints, one folder per resource
 │   ├── middleware/
-│   │   ├── errorHandler.ts  # 404 and converting errors to JSON
-│   │   └── upload.ts        # multer: temporary photo storage
-│   ├── services/
-│   │   └── cloudinary.ts    # upload to Cloudinary
-│   ├── controllers/
-│   ├── routes/
-│   └── validators/
-├── tests/                 # Vitest + Supertest
+│   │   ├── authenticate.ts  # checks the access token, sets req.user
+│   │   ├── validate.ts      # Zod validation of body, params and query
+│   │   ├── upload.ts        # multer: temporary photo storage (uploadImage)
+│   │   ├── image-upload.ts  # alternative upload middleware (not used by routes yet)
+│   │   └── errorHandler.ts  # 404 and converting errors to JSON
+│   ├── routes/              # routers, one file per resource
+│   ├── services/            # business logic and Prisma queries, one file per resource;
+│   │                        # cloudinary.ts uploads to and deletes from Cloudinary
+│   ├── types/               # shared TypeScript types (req.user and others)
+│   ├── utils/               # loggers, tokens, pagination, rate limiters, image checks
+│   └── validators/          # Zod schemas for requests and responses
+├── tests/
+│   ├── unit/                # tests without a database
+│   ├── integration/         # Supertest requests against the test database
+│   └── fixtures/            # sample images for upload tests
 ├── scripts/
-│   ├── prepare-test-db.ts # migrations and seed for the test database
+│   ├── prepare-test-db.ts   # migrations and seed for the test database
 │   └── upload-category-images.ts # category images in your own Cloudinary
 ├── prisma/
 │   ├── schema.prisma
 │   ├── migrations/
 │   ├── seed.ts
-│   ├── seed-data/         # CSV seed data; categories/ holds the category images
+│   ├── seed-data/           # CSV seed data; categories/ holds the category images
 │   └── client.ts
-├── uploads/               # temporary files before uploading to Cloudinary
-└── docker-compose.yml     # local databases for development and tests
+├── uploads/                 # temporary files before uploading to Cloudinary
+└── docker-compose.yml       # local databases for development and tests
 ```
 
 ## API routes
@@ -273,6 +288,8 @@ cancel it and create new migrations in a separate database with the `main` histo
 | GET | `/users/me/followers` | Authenticated | Returns the current user's followers |
 | GET | `/users/me/following` | Authenticated | Returns the users the current user follows |
 | GET | `/users/:id` | Authenticated | Returns a user's profile |
+| GET | `/users/:id/followers` | Authenticated | Returns a user's followers with pagination |
+| GET | `/users/:id/following` | Authenticated | Returns the users a user follows with pagination (own profile only) |
 | POST | `/users/:id/follow` | Authenticated | Follows a user |
 | DELETE | `/users/:id/follow` | Authenticated | Unfollows a user |
 | GET | `/recipes` | Public | Returns recipes with filters and pagination |
@@ -293,13 +310,13 @@ cancel it and create new migrations in a separate database with the `main` histo
 ## Recipe photos and avatars
 
 `POST /recipes` and `PATCH /recipes/:id` accept one photo in the `thumb` field.
-`PATCH /users/me/avatar` accepts a file in the `avatar` field. Supported photo formats are
-JPEG, PNG and WebP up to 5 MiB. The recipes API returns the original `thumb` URL
-and `thumbPublicId`. The frontend uses this ID for Cloudinary transformations.
+`POST /auth/register` and `PATCH /users/me/avatar` accept a file in the `avatar` field.
+All of them use `uploadImage(field)` from `src/middleware/upload.ts`: JPEG, PNG and WebP
+up to 5 MiB. The service then uploads the file with `uploadToCloudinary`
+(`src/services/cloudinary.ts`) to the `recipes` or `avatars` folder.
 
-`createImageUploadMiddleware()` contains separate handlers for routes
-where a photo is required. `saveRecipeImage` from `createCloudinaryImageService`
-uploads one original and can build a 686 × 550 preview URL for it.
+The recipes API returns the original `thumb` URL and `thumbPublicId`.
+The frontend uses this ID for Cloudinary transformations.
 
-When a recipe is deleted, the service removes the photo by `thumbPublicId` and the old
-separately uploaded preview by `previewPublicId`, if there is one.
+When a recipe is deleted, the service removes its photo by `thumbPublicId`, and the old
+separately uploaded preview by `previewPublicId`, if the recipe still has one.
